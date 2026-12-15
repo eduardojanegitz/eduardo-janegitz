@@ -1,0 +1,244 @@
+import {
+  Bone,
+  BufferAttribute,
+  Group,
+  Skeleton,
+  SkinnedMesh,
+  Vector3,
+  type BufferGeometry,
+  type MeshPhysicalMaterial,
+  type Texture,
+} from 'three';
+import { embrace, type Limb } from './alcance';
+import { approach, blinkAt } from './ritmo';
+import { bodyMaterial, createFace } from './face';
+
+/** O que o palco pede ao boneco em cada quadro. Ângulos em radianos, o resto de 0 a 1. */
+export interface Wish {
+  yaw: number;
+  pitch: number;
+  smile: number;
+  talk: number;
+  laugh: number;
+  surprise: number;
+  /** Aceno com o braço direito da tela. */
+  wave: number;
+  /** Braços para cima, na comemoração. */
+  cheer: number;
+  /** Balanço do corpo no ritmo da música. */
+  groove: number;
+  /** Quanto cada braço se abre na direção do cursor. */
+  reach: [number, number];
+}
+
+/** O que a visita muda nele. Vem pronto a cada quadro, sem suavizar. */
+export interface Hugging {
+  /** Giro do corpo na direção dela. */
+  turn: number;
+  /** Inclinação da cabeça para o ombro. */
+  roll: number;
+  hug: number;
+  /** Pontos da cena que cada mão procura. */
+  hands: [Vector3, Vector3];
+  shut: number;
+  blush: number;
+}
+
+const NECK: [number, number, number] = [0, 0.08, -0.04];
+const SHOULDER: [number, number, number] = [0.175, -0.04, -0.01];
+const ELBOW: [number, number, number] = [0.302, -0.165, -0.01];
+const PALM: [number, number, number] = [0.44, -0.31, 0.02];
+
+export class Boneco {
+  readonly group = new Group();
+  private readonly face = createFace();
+  private readonly material: MeshPhysicalMaterial;
+  private readonly skeleton: Skeleton;
+  private readonly root = new Bone();
+  private readonly head = new Bone();
+  private readonly arms: { upper: Bone; fore: Bone }[];
+  private readonly limbs: Limb[];
+  private readonly now = {
+    yaw: 0,
+    pitch: 0,
+    smile: 0,
+    talk: 0,
+    laugh: 0,
+    surprise: 0,
+    wave: 0,
+    cheer: 0,
+    groove: 0,
+    left: 0,
+    right: 0,
+  };
+  private readonly look = { yaw: 0, pitch: 0 };
+  private clock = 0;
+  private blinkStart = -1;
+  private nextBlink = 2.8;
+
+  constructor(
+    private readonly geometry: BufferGeometry,
+    private readonly textures: { color: Texture; relief: Texture },
+  ) {
+    this.material = bodyMaterial(textures.color, textures.relief, this.face);
+    this.head.position.set(...NECK);
+    this.limbs = [-1, 1].map((side) => {
+      const at = ([x, y, z]: [number, number, number]) => new Vector3(side * x, y, z);
+      return { shoulder: at(SHOULDER), elbow: at(ELBOW), palm: at(PALM) };
+    });
+    this.arms = [-1, 1].map((side) => {
+      const upper = new Bone();
+      const fore = new Bone();
+      upper.position.set(side * SHOULDER[0], SHOULDER[1], SHOULDER[2]);
+      fore.position.set(side * (ELBOW[0] - SHOULDER[0]), ELBOW[1] - SHOULDER[1], 0);
+      upper.add(fore);
+      return { upper, fore };
+    });
+    this.root.add(this.head, ...this.arms.map(({ upper }) => upper));
+    addWeights(geometry);
+    const mesh = new SkinnedMesh(geometry, this.material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    mesh.add(this.root);
+    this.root.updateMatrixWorld(true);
+    const bones = [this.root, this.head, ...this.arms.flatMap(({ upper, fore }) => [upper, fore])];
+    this.skeleton = new Skeleton(bones);
+    mesh.bind(this.skeleton);
+    this.group.add(mesh);
+  }
+
+  /** Um ponto do corpo dele, na cena. */
+  spot(x: number, y: number, z: number): Vector3 {
+    return this.root.localToWorld(new Vector3(x, y, z));
+  }
+
+  /** A bochecha que recebe o beijo. */
+  cheek(): Vector3 {
+    return this.head.localToWorld(new Vector3(-0.2 - NECK[0], 0.3 - NECK[1], 0.16 - NECK[2]));
+  }
+
+  blink(): void {
+    this.blinkStart = this.clock;
+  }
+
+  /** Devolve verdadeiro enquanto ainda há movimento para terminar. */
+  update(wish: Wish, seconds: number, hugging?: Hugging): boolean {
+    this.clock += seconds;
+    const { now, look, face, clock } = this;
+    const target = { ...wish, left: wish.reach[0], right: wish.reach[1] };
+    let moving = false;
+    const speeds: [keyof typeof now, number][] = [
+      ['yaw', 5],
+      ['pitch', 5],
+      ['smile', 7],
+      ['talk', 16],
+      ['laugh', 11],
+      ['surprise', 11],
+      ['wave', 7],
+      ['cheer', 9],
+      ['groove', 6],
+      ['left', 5],
+      ['right', 5],
+    ];
+    for (const [key, speed] of speeds) {
+      now[key] = approach(now[key], target[key], speed, seconds);
+      moving ||= Math.abs(now[key] - target[key]) > 0.002;
+    }
+    // Os olhos chegam primeiro, depois a cabeça, por último o corpo.
+    look.yaw = approach(look.yaw, wish.yaw, 18, seconds);
+    look.pitch = approach(look.pitch, wish.pitch, 18, seconds);
+    const bounce = Math.sin(clock * 17) * now.laugh;
+
+    // O corpo vai para um lado e a cabeça marca o tempo.
+    const sway = Math.sin(clock * 6.2) * now.groove;
+    const beat = Math.abs(Math.sin(clock * 6.2)) * now.groove;
+
+    this.head.rotation.set(
+      now.pitch * 0.6 + bounce * 0.03 - now.laugh * 0.09 + beat * 0.1,
+      now.yaw * 0.72,
+      -now.yaw * 0.12 + now.laugh * 0.05 - sway * 0.1,
+      'YXZ',
+    );
+    this.head.position.y = NECK[1] + bounce * 0.005 + now.surprise * 0.008;
+    this.root.rotation.set(0, now.yaw * 0.14, -now.yaw * 0.025 + sway * 0.055);
+
+    const gaze = (total: number, head: number) => (total - head) * 0.05 + total * 0.022;
+    face.uOlhar.value = [gaze(look.yaw, now.yaw * 0.72), -gaze(look.pitch, now.pitch * 0.6) * 0.8];
+    if (clock > this.nextBlink) {
+      this.blinkStart = clock;
+      this.nextBlink = clock + 2.6 + Math.random() * 2.8;
+    }
+    face.uAbre.value = Math.min(blinkAt(clock - this.blinkStart), 1 - now.laugh * 0.5);
+    face.uRiso.value = Math.max(now.laugh, now.smile * 0.12);
+    face.uSorriso.value = now.smile;
+    face.uFala.value = Math.max(now.talk, now.laugh * 0.85 + bounce * 0.12);
+    face.uSusto.value = now.surprise;
+    face.uCorado.value = hugging?.blush ?? 0;
+    if (hugging) {
+      face.uAbre.value = Math.min(face.uAbre.value, 1 - hugging.shut);
+      face.uRiso.value = Math.max(face.uRiso.value, hugging.shut * 0.7);
+      this.root.rotation.y += hugging.turn;
+      this.head.rotation.z += hugging.roll;
+    }
+
+    // Em repouso os braços descem; cada um abre ou acena por cima disso.
+    const swing = Math.sin(clock * 9.5) * now.wave;
+    this.arms.forEach(({ upper, fore }, i) => {
+      const side = i ? 1 : -1;
+      const open = i ? now.right : now.left;
+      const wave = i ? now.wave : 0;
+      const rest = -0.52 + open * 0.62 + bounce * 0.03 + side * sway * 0.16 + beat * 0.12;
+      const lift = rest + (0.62 + bounce * 0.12 - rest) * now.cheer;
+      const fold = (0.06 + open * 0.5) * (1 - now.cheer) + 0.75 * now.cheer;
+      // Os três eixos, sempre: o abraço gira o braço inteiro, e o que sobrasse entortaria o aceno.
+      upper.rotation.set(
+        0,
+        -side * open * 0.35 * (1 - wave),
+        side * (lift * (1 - wave) + 0.42 * wave),
+      );
+      fore.rotation.set(
+        0,
+        -side * 0.25 * (1 - wave),
+        side * (fold * (1 - wave) + (1.62 + swing * 0.26) * wave),
+      );
+    });
+    if (hugging && hugging.hug > 0) {
+      this.root.updateWorldMatrix(true, false);
+      this.arms.forEach((arm, i) => {
+        const limb = this.limbs[i];
+        const hand = hugging.hands[i];
+        if (!limb || !hand) return;
+        const pole = i ? new Vector3(1, 0.5, 0) : new Vector3(-1, -0.6, 0.1);
+        embrace(arm, limb, this.root.worldToLocal(hand.clone()), pole, i ? 0.1 : 0, hugging.hug);
+      });
+    }
+    return moving || clock - this.blinkStart < 0.25;
+  }
+
+  dispose(): void {
+    this.geometry.dispose();
+    this.material.dispose();
+    this.skeleton.dispose();
+    this.textures.color.dispose();
+    this.textures.relief.dispose();
+  }
+}
+
+/** Marcas gravadas no arquivo (cabeça, braço, antebraço) viram ossos e pesos. */
+function addWeights(geometry: BufferGeometry): void {
+  const marks = geometry.getAttribute('marca');
+  const position = geometry.getAttribute('position');
+  const bones = new Uint8Array(marks.count * 4);
+  const weights = new Float32Array(marks.count * 4);
+  for (let i = 0; i < marks.count; i++) {
+    const head = marks.getX(i);
+    const arm = marks.getY(i);
+    const fore = marks.getZ(i);
+    const upper = position.getX(i) > 0 ? 4 : 2;
+    bones.set([0, 1, upper, upper + 1], i * 4);
+    weights.set([Math.max(0, 1 - head - arm), head, Math.max(0, arm - fore), fore], i * 4);
+  }
+  geometry.setAttribute('skinIndex', new BufferAttribute(bones, 4));
+  geometry.setAttribute('skinWeight', new BufferAttribute(weights, 4));
+}

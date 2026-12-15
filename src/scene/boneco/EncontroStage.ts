@@ -1,0 +1,577 @@
+import {
+  DirectionalLight,
+  NeutralToneMapping,
+  PCFShadowMap,
+  PerspectiveCamera,
+  Scene,
+  SRGBColorSpace,
+  type Texture,
+  TextureLoader,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import { approach, blinkAt, smooth } from './ritmo';
+import { loadBody } from './malha';
+import { studio } from './luz';
+import { momentAt, LENGTH, type Moment } from './abraco';
+import { Boneco, type Hugging } from './Boneco';
+import { CursorVivo } from './CursorVivo';
+import { isCompact, lookAt, reachFor, type Point } from './encontro';
+import { strideAt } from './passeio';
+import type { Visita } from './Visita';
+import { Montagem, type Area } from './montagem';
+
+const FOV = 22;
+const SCALE = 2.25;
+/** Plano em que o cursor anda. */
+const PLANE = 1.45;
+/** Tamanho dela perto dele, quanto desce ao lado dele e quanto se aninha a mais no abraço. */
+const VISIT = { scale: 0.92, drop: 0.1, tuck: 0.2 };
+/** Giro do corpo dele na direção dela, em radianos. */
+const TURN = 1.1;
+/** Largura dos dois abraçados e quanto disso fica à esquerda do centro dele. */
+const PAIR = { width: 1.56, left: 1.06 };
+const AWAKE_MS = 5000;
+/** Parte do site que cada peça abre, na ordem da montagem. */
+const DOORS = ['projetos', 'sobre', 'sobre', 'contato'];
+
+/** O que acontece na página e o boneco percebe. */
+export type Reacao = 'ritmo' | 'riso' | 'festa' | 'susto' | 'aceno';
+
+interface Events {
+  onComplete: (complete: boolean) => void;
+  /** A janela pronta foi clicada: leva à parte escolhida. */
+  onEnter: (part: string) => void;
+}
+interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** O encontro: o boneco, o cursor de quem visita e as peças que os dois mexem. */
+export class EncontroStage {
+  private readonly renderer: WebGLRenderer;
+  private readonly scene = new Scene();
+  private readonly camera = new PerspectiveCamera(FOV, 1, 1, 40);
+  private readonly observer: ResizeObserver;
+  private readonly cursor = new CursorVivo();
+  private readonly pieces = new Montagem();
+  private boneco: Boneco | null = null;
+  private frame = 0;
+  private last = 0;
+  private awakeUntil = 0;
+  private compact = false;
+  /** Altura do rosto na cena: no celular o nome ocupa menos e ele sobe. */
+  private readonly opening = { x: 0, y: -0.72 };
+  private readonly rosto = { x: 0, y: -0.72 };
+  private pointer: { x: number; y: number } | null = null;
+  private readonly at = new Vector3(1.35, -0.2, PLANE);
+  private readonly tilt: [number, number] = [0, 0];
+  private greeting = -1e5;
+  private press = 0;
+  private size = 0.72;
+  private joy = 0;
+  private startle = 0;
+  private cheer = 0;
+  private nod = 0;
+  /** Embalo da música: sobe a cada corda tocada. */
+  private groove = 0;
+  private disposed = false;
+  /** 0 na abertura, 1 quando a janela virou o site. */
+  private progress = 0;
+  private box: Box | null = null;
+  private part = '';
+  /** O passeio do cursor pelas peças: onde tocar, em pixels, e de onde ele saiu. */
+  private tour: { stops: () => Point[]; since: number; leg: number; from: Point } | null = null;
+
+  private visitor: Promise<Visita> | null = null;
+  /** A visita em cena e o instante em que entrou. */
+  private guest: { visita: Visita; since: number } | null = null;
+  private calling = false;
+
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly events: Events,
+  ) {
+    this.renderer = new WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.toneMapping = NeutralToneMapping;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = PCFShadowMap;
+    this.scene.environment = studio(this.renderer);
+    this.scene.environmentIntensity = 0.85;
+    const key = new DirectionalLight('#fff4ea', 1.7);
+    key.position.set(-3.2, 4.6, 6);
+    key.target.position.set(0, -0.6, 0);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.radius = 6;
+    key.shadow.normalBias = 0.03;
+    Object.assign(key.shadow.camera, { left: -4, right: 4, top: 3, bottom: -4, near: 2, far: 15 });
+    const rim = new DirectionalLight('#c4d6ff', 1.5);
+    rim.position.set(4, 2.5, -4);
+    this.scene.add(key, key.target, rim, this.cursor.group, this.pieces.group);
+    this.observer = new ResizeObserver(() => this.resize());
+  }
+
+  async start(): Promise<void> {
+    const [body, color, relief] = await Promise.all([
+      loadBody('/media/boneco.bin'),
+      loadTexture('/media/boneco-cor.webp'),
+      loadTexture('/media/boneco-relevo.webp'),
+    ]);
+    color.colorSpace = SRGBColorSpace;
+    const boneco = new Boneco(body, { color, relief });
+    if (this.disposed) {
+      boneco.dispose();
+      return;
+    }
+    this.boneco = boneco;
+    this.scene.add(boneco.group);
+    this.observer.observe(this.canvas);
+    this.resize();
+    await this.renderer.compileAsync(this.scene, this.camera);
+  }
+
+  /** O aceno da chegada é o único gesto que ninguém pediu. */
+  greet(): void {
+    this.greeting = performance.now();
+    this.wake();
+  }
+
+  /** x e y de -1 a 1 dentro do palco, com y para cima. */
+  move(x: number, y: number): void {
+    this.pointer = { x, y };
+    this.wake();
+  }
+
+  /** A rolagem: avanço da abertura, lugar da janela em HTML e parte em que se está. */
+  travel(progress: number, box: Box, part: string): void {
+    if (part !== this.part) {
+      // Ao chegar no contato ele acena; nas outras partes, concorda com a cabeça.
+      if (part === 'contato') this.greeting = performance.now();
+      else if (part && this.part) this.nod = 1;
+    }
+    // Quem já foi para outra parte não espera o passeio terminar.
+    if (part !== 'inicio') this.tour = null;
+    Object.assign(this, { progress, box, part });
+    this.wake(900);
+  }
+
+  /** A janela virou o site: o cursor toca em cada peça, e a palavra dela aparece. */
+  visit(stops: () => Point[]): void {
+    const { x, y } = this.at;
+    this.tour = { stops, since: performance.now(), leg: 0, from: { x, y } };
+    this.wake(900);
+  }
+
+  /** Baixa a visita. As primeiras letras já chamam, para ela não atrasar. */
+  prepare(): Promise<Visita> {
+    this.visitor ??= import('./Visita')
+      .then(({ Visita }) => Visita.load(loadTexture))
+      .catch((error: unknown) => {
+        this.visitor = null;
+        throw error;
+      });
+    return this.visitor;
+  }
+
+  /** Alguém digitou a palavra. Devolve falso se a visita já estiver aqui. */
+  async call(): Promise<boolean> {
+    if (this.guest || this.calling || !this.boneco) return false;
+    this.calling = true;
+    try {
+      const visita = await this.prepare();
+      if (this.disposed) return false;
+      this.scene.add(visita.group, visita.hearts);
+      await this.renderer.compileAsync(this.scene, this.camera);
+      this.tour = null;
+      this.guest = { visita, since: performance.now() };
+      this.wake(LENGTH * 1000 + 400);
+      return true;
+    } finally {
+      this.calling = false;
+    }
+  }
+
+  /** Ela anda pela cena e os dois se procuram. Devolve o que muda nele. */
+  private host(now: number, seconds: number): { moment: Moment; pose: Hugging } | null {
+    const { guest, boneco } = this;
+    if (!guest || !boneco) return null;
+    const { visita } = guest;
+    const t = (now - guest.since) / 1000;
+    if (t > LENGTH) {
+      this.scene.remove(visita.group, visita.hearts);
+      this.guest = null;
+      return null;
+    }
+    const moment = momentAt(t);
+    const { position, scale } = boneco.group;
+    // Na abertura do celular ele ocupa a tela toda: encolhe e vai para o lado, para os dois caberem.
+    const half = this.project({ x: 1, y: 0 }, 0).x;
+    const full = scale.x;
+    const fit = Math.min(1, (half * 2) / (PAIR.width * full));
+    const size = full * (1 + (fit - 1) * moment.step);
+    scale.setScalar(size);
+    position.y += 0.435 * (full - size);
+    const aside = Math.max(position.x - 0.24 * size, PAIR.left * size - half);
+    position.x += (aside - position.x) * moment.step;
+    // Dentro da janela, em tela estreita, os dois sobem, para o abraço caber acima da borda.
+    if (this.compact) position.y += 0.3 * moment.step * size * this.progress;
+    const beside = boneco.group.position.x - moment.gap * size;
+    const outside = this.project({ x: -1, y: 0 }, 0).x - 0.75 * size;
+    visita.group.scale.setScalar(size * VISIT.scale);
+    visita.group.rotation.y = moment.facing;
+    visita.group.position.set(
+      outside + (beside - outside) * moment.near,
+      boneco.group.position.y + (moment.hop * 0.05 - VISIT.drop - VISIT.tuck * moment.tuck) * size,
+      (moment.front + 0.5 * (1 - moment.near)) * size,
+    );
+    visita.group.updateMatrixWorld(true);
+    const hands: [Vector3, Vector3] = [
+      // Os braços dela passam por baixo dos dele, em volta da cintura.
+      boneco.spot(0.16, -0.2, -0.1),
+      boneco.spot(-0.06, -0.1, -0.02),
+    ];
+    visita.update(moment, t, hands, seconds);
+    visita.float(boneco.cheek(), t, size);
+    return {
+      moment,
+      pose: {
+        turn: -TURN * smooth(1, 2.2, t) * (1 - smooth(5.9, 7, t)),
+        roll: 0.1 * moment.tuck,
+        hug: moment.hug,
+        // A mão de trás segura a cintura; a da frente, o ombro.
+        hands: [visita.spot(0.16, 0.02, 0.16), visita.spot(-0.36, 0.04, 0.06)],
+        shut: moment.shut.him,
+        blush: moment.blush,
+      },
+    };
+  }
+
+  /** Para onde ele olha durante a visita: para ela, e para a frente na hora do beijo. */
+  private meet(
+    { moment, pose }: { moment: Moment; pose: Hugging },
+    gaze: { yaw: number; pitch: number },
+  ): void {
+    // Quanto mais o corpo já virou para ela, menos a cabeça precisa virar.
+    const toward = -0.75 * moment.near * (1 + pose.turn / TURN);
+    gaze.yaw = toward + 0.7 * moment.tuck + 0.85 * moment.kiss;
+    gaze.pitch = 0.04 * moment.hug;
+  }
+
+  /** Ele só reage dentro da janela; na abertura, quem manda é a montagem. */
+  react(reaction: Reacao): void {
+    if (this.progress < 0.995) return;
+    if (reaction === 'ritmo') this.groove = Math.min(1, this.groove + 0.35);
+    else if (reaction === 'riso') this.joy = 1;
+    else if (reaction === 'festa') this.cheer = this.joy = 1;
+    else if (reaction === 'susto') this.startle = 1;
+    else this.nod = 1;
+    this.wake(900);
+  }
+
+  leave(): void {
+    this.pointer = null;
+    this.wake();
+  }
+
+  /** Clique: o cursor afunda, as peças respondem e, se for nele, o boneco ri. */
+  click(): void {
+    // Sem `box`, a cena ainda não sabe onde a página está: o clique é da página.
+    const opening = this.box !== null && this.progress < 0.04;
+    this.press = 1;
+    if (this.pointer) {
+      const find = this.find(this.pointer);
+      const { x, y } = find(PLANE);
+      if (opening && this.pieces.complete && this.pieces.covers(find(0))) {
+        this.events.onEnter(DOORS[this.pieces.hit(find)] ?? 'janela');
+      } else if (opening && this.pieces.grab(find)) {
+        this.joy = 0;
+      } else if (Math.abs(x - this.rosto.x) < 1.15 && y < this.rosto.y + 1.2) this.joy = 1;
+      else if (opening) {
+        this.startle = 1;
+        this.boneco?.blink();
+      }
+    }
+    this.wake();
+  }
+
+  /** O ponto da tela (de -1 a 1) está sobre o boneco? */
+  touches(point: Point): boolean {
+    if (!this.boneco) return false;
+    const size = this.boneco.group.scale.x;
+    const { x, y } = this.find(point)(PLANE);
+    return Math.abs(x - this.rosto.x) < 0.5 * size && y < this.rosto.y + 0.6 * size;
+  }
+
+  /** Solta o que estiver na mão. */
+  release(cancelled = false): void {
+    if (this.pointer && this.pieces.release(this.project(this.pointer), cancelled)) this.cheers();
+    this.report();
+    this.wake();
+  }
+
+  get holding(): boolean {
+    return this.pieces.holding;
+  }
+
+  /** O mesmo jogo pelo teclado: encaixa uma peça por vez. */
+  step(): void {
+    this.pieces.placeNext();
+    this.cheers();
+    this.report();
+    this.wake();
+  }
+
+  private cheers(): void {
+    if (this.pieces.complete) this.cheer = this.joy = 1;
+    else this.nod = 1;
+  }
+
+  private report(): void {
+    this.events.onComplete(this.pieces.complete);
+  }
+
+  wake(duration = AWAKE_MS): void {
+    this.awakeUntil = Math.max(this.awakeUntil, performance.now() + duration);
+    if (this.frame || !this.boneco) return;
+    this.last = performance.now();
+    this.frame = requestAnimationFrame(this.loop);
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    cancelAnimationFrame(this.frame);
+    this.observer.disconnect();
+    this.boneco?.dispose();
+    this.cursor.dispose();
+    void this.visitor?.then((visita) => visita.dispose()).catch(() => undefined);
+    this.pieces.dispose();
+    this.scene.environment?.dispose();
+    this.renderer.dispose();
+  }
+
+  private resize(): void {
+    const { clientWidth: width, clientHeight: height } = this.canvas;
+    if (!width || !height) return;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    this.renderer.setSize(width, height, false);
+    this.camera.aspect = width / height;
+    this.compact = isCompact(width, height);
+    this.pieces.round = Math.min(30, Math.max(16, width * 0.02));
+    // Em telas mais quadradas a câmera recua até a janela e as peças caberem.
+    const span = this.compact
+      ? Math.max(5.6, 2.5 / this.camera.aspect)
+      : Math.max(4.3, 6.8 / this.camera.aspect);
+    this.opening.y = this.compact ? -0.12 : span * 0.2 - 1.58;
+    const centre = this.compact ? -0.2 : -0.42;
+    this.camera.position.set(0, centre + 0.1, span / 2 / Math.tan((FOV * Math.PI) / 360));
+    this.camera.lookAt(0, centre, 0);
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+    this.draw(0);
+  }
+
+  private readonly loop = (): void => {
+    const now = performance.now();
+    const moving = this.draw(Math.min(0.05, (now - this.last) / 1000));
+    this.last = now;
+    this.frame = moving || now < this.awakeUntil ? requestAnimationFrame(this.loop) : 0;
+  };
+
+  /** Ponto da cena sob o ponteiro, no plano em que o cursor anda. */
+  private project({ x, y }: { x: number; y: number }, plane = PLANE): Vector3 {
+    const { position } = this.camera;
+    const ray = new Vector3(x, y, 0.5).unproject(this.camera).sub(position);
+    return ray.multiplyScalar((plane - position.z) / ray.z).add(position);
+  }
+
+  private find(pointer: { x: number; y: number }): (z: number) => Vector3 {
+    return (z) => this.project(pointer, z);
+  }
+
+  /** O retângulo da janela em HTML, medido na cena. */
+  private area(): Area | null {
+    const { box, canvas } = this;
+    if (!box) return null;
+    const at = (x: number, y: number) =>
+      this.project(
+        { x: (x / canvas.clientWidth) * 2 - 1, y: 1 - (y / canvas.clientHeight) * 2 },
+        0.05,
+      );
+    const start = at(box.left, box.top);
+    const end = at(box.left + box.width, box.top + box.height);
+    return {
+      x: (start.x + end.x) / 2,
+      y: (start.y + end.y) / 2,
+      width: end.x - start.x,
+      height: start.y - end.y,
+      pixel: (end.x - start.x) / (box.width || 1),
+    };
+  }
+
+  /** Do centro da abertura para o lado da janela, ou para baixo dela no celular. */
+  private placeBoneco(boneco: Boneco, aside: number): void {
+    const { box, canvas, rosto, opening } = this;
+    const free = box ? (box.left + box.width + canvas.clientWidth) / canvas.clientWidth - 1 : 0.7;
+    const bottom = this.project({ x: 0, y: -1 }, 0).y;
+    const corner = this.compact
+      ? { x: 0.62, y: bottom + 0.58 }
+      : { x: this.project({ x: free, y: 0 }, 0).x + 0.06, y: bottom + 1.55 };
+    const scale = SCALE * (1 + ((this.compact ? 0.6 : 0.76) - 1) * aside);
+    rosto.x = opening.x + (corner.x - opening.x) * aside;
+    rosto.y = opening.y + (corner.y - opening.y) * aside;
+    boneco.group.scale.setScalar(scale);
+    // Os olhos do modelo ficam em y = 0,435.
+    boneco.group.position.set(rosto.x, rosto.y - 0.435 * scale, 0);
+  }
+
+  /** Posição do cursor no passeio. Sem passeio, devolve nulo. */
+  private stroll(now: number): Point | null {
+    const { tour, canvas, at } = this;
+    if (!tour) return null;
+    const stops = tour.stops();
+    const { leg, amount, lift } = strideAt((now - tour.since) / 1000, stops.length);
+    if (leg !== tour.leg) {
+      tour.leg = leg;
+      tour.from = { x: at.x, y: at.y };
+      this.press = 1;
+    }
+    const stop = stops[leg];
+    if (!stop) {
+      this.tour = null;
+      this.nod = 1;
+      return null;
+    }
+    const to = this.project({
+      x: (stop.x / canvas.clientWidth) * 2 - 1,
+      y: 1 - (stop.y / canvas.clientHeight) * 2,
+    });
+    return {
+      x: tour.from.x + (to.x - tour.from.x) * amount,
+      y: tour.from.y + (to.y - tour.from.y) * amount + lift * 0.22,
+    };
+  }
+
+  private draw(seconds: number): boolean {
+    const { boneco, at, tilt } = this;
+    if (!boneco) return false;
+    const now = performance.now();
+    const aside = smooth(0.3, 0.95, this.progress);
+    this.placeBoneco(boneco, aside);
+    const docked = this.progress > 0.3;
+    const home = this.compact ? { x: 0.62, y: -0.55 } : { x: 1.02, y: -0.3 };
+    // Dentro da janela o ponteiro normal volta, e a seta fica ao lado do boneco.
+    const dock = this.compact
+      ? { x: this.rosto.x - 1.12, y: this.rosto.y + 0.3 }
+      : { x: this.rosto.x - 0.2, y: this.rosto.y + 1.75 };
+    const visit = this.host(now, seconds);
+    // O cursor sobe para não ficar na frente dos dois.
+    if (visit && this.compact) Object.assign(dock, { x: this.rosto.x, y: this.rosto.y + 1.5 });
+    const leading = docked ? null : this.pointer;
+    const stroll = docked ? this.stroll(now) : null;
+    const goal = stroll ?? (docked ? dock : leading ? this.project(leading) : home);
+    const [fromX, fromY] = [at.x, at.y];
+    // Colado no ponteiro quando há um; sem ele, volta devagar para perto do boneco.
+    const speed = stroll ? 60 : leading ? 38 : docked ? 9 : 3.5;
+    at.x = approach(at.x, goal.x, speed, seconds);
+    at.y = approach(at.y, goal.y, speed, seconds);
+    const lean = (value: number) => Math.max(-1, Math.min(1, (value / (seconds || 1)) * 0.12));
+    tilt[0] = approach(tilt[0], lean(at.x - fromX), 8, seconds);
+    tilt[1] = approach(tilt[1], lean(fromY - at.y), 8, seconds);
+    this.press = approach(this.press, 0, 9, seconds);
+    this.joy = approach(this.joy, 0, 1.2, seconds);
+    this.startle = approach(this.startle, 0, 2.4, seconds);
+    this.cheer = approach(this.cheer, 0, 0.9, seconds);
+    this.nod = approach(this.nod, 0, 2.6, seconds);
+    this.groove = approach(this.groove, 0, 0.55, seconds);
+
+    const since = (now - this.greeting) / 1000;
+    const hello = smooth(0.1, 0.5, since) * (1 - smooth(2.1, 2.6, since));
+    const laugh = smooth(0.2, 0.65, this.joy);
+    const middle = { x: at.x + 0.3, y: at.y - 0.6 };
+    const near = 1 - smooth(0.8, 3, Math.hypot(middle.x - this.rosto.x, middle.y - this.rosto.y));
+    const cheer = smooth(0.2, 0.5, this.cheer);
+    const nod = smooth(0.1, 0.5, this.nod);
+    const area = this.area();
+    const focus =
+      !docked || stroll ? middle : this.pointer ? this.project(this.pointer) : (area ?? middle);
+    const gaze = lookAt(focus, this.rosto);
+    if (visit) this.meet(visit, gaze);
+    const reach = docked
+      ? ([this.compact ? 0 : 0.75, 0] as [number, number])
+      : reachFor(middle, { x: 0, y: this.rosto.y - 1 });
+    // Com uma peça na mão de quem visita, ele mostra onde ela vai.
+    if (this.pieces.holding) reach[0] = 1;
+    const settling = boneco.update(
+      {
+        yaw: gaze.yaw * (1 - hello * 0.7) * (1 - cheer * 0.8),
+        pitch: gaze.pitch * (1 - hello) * (1 - cheer) + Math.sin(this.nod * 9) * nod * 0.22,
+        smile: Math.max(0.35, near, hello, laugh, nod, smooth(0.04, 0.4, this.groove)),
+        talk: hello * Math.max(0, Math.sin(since * 13)) * 0.6,
+        laugh: visit ? visit.moment.joy * 0.6 : laugh,
+        groove: smooth(0.04, 0.6, this.groove),
+        surprise: Math.max(
+          smooth(0.2, 0.8, this.startle),
+          hello * 0.4,
+          visit?.moment.surprise ?? 0,
+        ),
+        wave: visit ? visit.moment.wave.him : hello,
+        cheer,
+        reach: laugh > 0.1 ? [0, 0] : reach,
+      },
+      seconds,
+      visit?.pose,
+    );
+    this.cursor.group.position.copy(at);
+    // Na mão de quem visita ele encolhe, para não cobrir o rosto do boneco.
+    const size = this.compact ? 0.36 : docked ? 0.4 : leading ? 0.46 : 0.72;
+    this.size = approach(this.size, size, 6, seconds);
+    this.cursor.group.scale.setScalar(this.size);
+    // O cursor olha para o rosto do boneco.
+    const toward = Math.atan2(this.rosto.y - middle.y, this.rosto.x - middle.x);
+    this.cursor.update(
+      [Math.cos(toward), Math.sin(toward)],
+      tilt,
+      // Na hora do beijo, o cursor fecha os olhos por educação.
+      Math.min(blinkAt((now / 1000) % 3.7), 1 - (visit?.moment.kiss ?? 0)),
+      this.press,
+    );
+    const shifting = this.pieces.update(
+      leading && this.find(leading),
+      leading && middle,
+      this.compact,
+      this.progress,
+      area,
+      seconds,
+    );
+    // A janela em HTML assume o lugar da 3D no mesmo retângulo.
+    this.pieces.group.visible = this.progress < 0.995;
+    this.renderer.render(this.scene, this.camera);
+    const travelling = Math.hypot(at.x - goal.x, at.y - goal.y) > 0.004;
+    return (
+      settling ||
+      shifting ||
+      travelling ||
+      this.tour !== null ||
+      visit !== null ||
+      since < 2.8 ||
+      this.joy + this.cheer + this.nod > 0.01 ||
+      this.groove > 0.04
+    );
+  }
+}
+
+async function loadTexture(url: string): Promise<Texture> {
+  const loaded = await new TextureLoader().loadAsync(url);
+  loaded.flipY = false;
+  loaded.anisotropy = 8;
+  return loaded;
+}

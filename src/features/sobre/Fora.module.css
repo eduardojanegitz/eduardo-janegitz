@@ -1,0 +1,244 @@
+.quadro {
+  position: relative;
+  display: grid;
+  min-height: var(--dentro);
+  padding: clamp(18px, 3vw, 44px);
+  overflow: hidden;
+}
+.quadro p {
+  margin: 0;
+  font-size: clamp(1.0625rem, 1.9cqi, 1.375rem);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.quadro button {
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--azul);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: transform 0.2s var(--assentar);
+}
+.quadro button:active {
+  transform: scale(0.96);
+}
+.palavras {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 2.4svh;
+  align-content: end;
+  justify-items: start;
+}
+
+.violao {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto;
+  gap: 24px;
+  height: max(var(--dentro), 500px);
+  padding-top: var(--seletor);
+  background: var(--tinta);
+  color: var(--nevoa);
+}
+.violao canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--azul);
+  pointer-events: none;
+}
+.violao h2 {
+  font-size: min(9.4cqi, 15svh);
+}
+/* O contorno recorta a corda que passa atrás do texto. */
+.violao :is(h2, p) {
+  text-shadow:
+    0 0 6px var(--tinta),
+    0 0 6px var(--tinta),
+    0 0 12px var(--tinta);
+}
+.violao video {
+  position: relative;
+  z-index: 1;
+  width: auto;
+  height: 100%;
+  max-width: 42cqi;
+  min-height: 0;
+  border-radius: 24px;
+  object-fit: cover;
+}
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.botoes button + button {
+  background: var(--nevoa);
+}
+.botoes button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 4px var(--azul);
+}
+.violao button:focus-visible {
+  outline-color: var(--nevoa);
+  outline-offset: 3px;
+}
+
+.fotos {
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 16px;
+  height: max(var(--dentro), 440px);
+  background: var(--coral);
+}
+.fotos header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.fotos h2 {
+  font-size: min(8.4cqi, 12svh);
+}
+.mesa {
+  position: relative;
+}
+.mesa figure {
+  position: absolute;
+  top: calc(var(--y) * 1%);
+  left: calc(var(--x) * 1%);
+  width: min(36%, 44svh);
+  margin: 0;
+  padding: 10px 10px 8px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 6px 0 rgb(11 18 48 / 0.16);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.mesa figure[data-presa] {
+  box-shadow: 0 22px 0 rgb(11 18 48 / 0.14);
+  cursor: grabbing;
+}
+.mesa span {
+  display: block;
+  aspect-ratio: 0.92;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.mesa img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: translate(var(--dx, 0%), var(--dy, 0%)) scale(1.12);
+  pointer-events: none;
+}
+.mesa figcaption {
+  padding: 8px 4px 2px;
+  font-size: clamp(0.875rem, 1.9cqi, 1.25rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.largada {
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  gap: 2.4svh;
+  background: var(--nevoa);
+}
+.largada h2 {
+  font-size: min(10cqi, 13svh);
+}
+.quadro .semaforo {
+  display: grid;
+  gap: 1svh;
+  align-content: center;
+  justify-items: center;
+  width: 100%;
+  min-height: 32svh;
+  padding: clamp(14px, 3cqi, 32px);
+  border-radius: 34px;
+  background: var(--tinta);
+  color: var(--nevoa);
+  touch-action: manipulation;
+  user-select: none;
+}
+.quadro .semaforo:active {
+  transform: scale(0.99);
+}
+.luzes {
+  display: flex;
+  gap: 2.4cqi;
+}
+.luzes i {
+  width: min(13cqi, 17svh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #212b55;
+}
+.luzes i[data-acesa='true'] {
+  background: var(--coral);
+  box-shadow: 0 0 5cqi rgb(255 143 107 / 0.6);
+}
+.semaforo strong {
+  font-size: min(9cqi, 11svh);
+  font-weight: 820;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.quadro .semaforo[data-fase='valendo'] {
+  background: var(--azul);
+  color: var(--tinta);
+}
+.semaforo[data-fase='valendo'] i {
+  background: var(--tinta);
+}
+.placar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+}
+
+@container (max-width: 620px) {
+  .fotos h2 {
+    font-size: 11cqi;
+  }
+  .mesa figure {
+    top: calc(var(--y) * 2.5%);
+    left: calc(var(--x) * 0.69%);
+    width: min(56%, 32svh);
+    padding: 7px 7px 5px;
+    border-radius: 14px;
+  }
+  .largada h2 {
+    font-size: 12.4cqi;
+  }
+}
+@container (max-width: 440px) {
+  .violao {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    gap: 16px;
+    height: max(var(--dentro), 520px);
+  }
+  .violao video {
+    grid-row: 1;
+    width: 100%;
+    max-width: none;
+    object-position: 50% 30%;
+  }
+  .violao h2 {
+    font-size: 13cqi;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quadro button {
+    transition: none;
+  }
+}

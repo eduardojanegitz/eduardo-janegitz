@@ -1,0 +1,54 @@
+# Sistema de movimento
+
+Status: aprovado em 2026-12-11. Prototipados: acorde de abertura, retrato, entrada no violão e troca de página.
+
+## Regra
+
+**Nada se move sem ter sido tocado.** Rolar, clicar, arrastar ou passar o cursor são toques. A única exceção é o acorde de abertura.
+
+## Tokens
+
+| Nome | Curva | Duração | Uso |
+|---|---|---|---|
+| `ataque` | `cubic-bezier(.12,.9,.2,1)` | 180 ms | Resposta imediata ao toque |
+| `soar` | decaimento exponencial | 2,4 s | Corda vibrando, laranja aceso |
+| `girar` | `cubic-bezier(.76,0,.18,1)` | 620 ms | Lâminas |
+| `assentar` | `cubic-bezier(.12,.9,.2,1)` | 900 ms | Texto e layout chegando ao lugar |
+| `rolar` | linear, presa à rolagem | sem duração | Câmera, trajetória |
+
+Intervalo entre lâminas: 14 ms. Laranja significa apenas "tocado" ou "pode tocar".
+
+## Inventário
+
+| Animação | Onde | Gatilho | Técnica | Celular | Modo calmo |
+|---|---|---|---|---|---|
+| Afinação | Carregamento | Progresso real | SVG | Igual | Monograma parado |
+| Acorde de abertura | Hero | Uma vez por visita | Canvas 2D | Igual | Sem vibração |
+| Retrato sério e rindo | Hero | Corda tocada | Canvas 2D | Menos lâminas | Troca direta |
+| Manifesto por linhas | Sobre | Rolagem | SplitText | Igual | Texto pronto |
+| Trajetória nas cordas | Trajetória | Rolagem, seção fixa | ScrollTrigger | Vertical, sem fixar | Lista |
+| Entrada pela boca do violão | Projetos | Rolagem | Three.js | Caminho de câmera curto | Imagem parada |
+| Interface e arquitetura | Projetos e casos | Toque ou chave | Lâminas | Deslizar | Troca direta |
+| Noite vira dia | Roda | Rolagem | CSS | Igual | Cor final |
+| Lombadas que saem | Estante | Cursor, foco ou toque | Flip | Toque abre | Abre sem deslocar |
+| Última corda | Contato | Arrastar e soltar | Canvas 2D | Igual | Só os links |
+| Troca de página | Todo o site | Link | Lâminas como cortina, Web Animations | 12 lâminas | Corte seco |
+
+## Limites
+
+- Carregamento: no máximo 1,2 s depois que o conteúdo essencial está pronto. Quem volta na mesma sessão não vê a Afinação.
+- Troca de página: no máximo 700 ms, e nunca segura a navegação se a página já estiver pronta.
+- Uma única seção fixa na rolagem no desktop (Trajetória) e uma ligada à câmera (Projetos).
+- Som só depois que a pessoa liga.
+
+## Nome na abertura (15/12/2026)
+
+O nome se escreve uma vez, traço por traço, em 1,6 s (`src/ui/Assinatura.module.css`), só com CSS. No modo calmo ele já aparece pronto. É uma exceção aprovada à regra de que nada se move sem ter sido tocado.
+
+## Palavras da janela (15/12/2026, aguarda avaliação)
+
+Começa quando a rolagem termina a transição. O cursor toca as quatro peças entre 0,42 s e 1,5 s (`passeio.ts`), e cada palavra leva cerca de 0,6 s mais 32 ms por letra. Repete só se a pessoa volta à abertura e entra de novo. No modo calmo não há cena nem passeio: as palavras já estão lá.
+
+## Visita secreta (15/12/2026, aguarda avaliação)
+
+Responde à palavra "amor" digitada em qualquer lugar da página inicial. No celular, a cinco segundos com o dedo parado no boneco. Dura 9,6 s (`abraco.ts`) e não se repete enquanto a visita está em cena. No modo calmo, uma imagem parada fica 6 s na tela. Leitores de tela recebem uma frase.

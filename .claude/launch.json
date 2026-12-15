@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "site-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 },
+    { "name": "site-producao", "runtimeExecutable": "npm", "runtimeArgs": ["run", "start", "--", "-p", "3100"], "port": 3100 },
+    { "name": "site-previa", "runtimeExecutable": "npm", "runtimeArgs": ["run", "start", "--", "-p", "3300"], "port": 3300 }
+  ]
+}

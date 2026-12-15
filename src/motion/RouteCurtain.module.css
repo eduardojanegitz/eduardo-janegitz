@@ -1,0 +1,21 @@
+.cortina {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  visibility: hidden;
+}
+.lamina {
+  flex: 1;
+  margin-right: -1px;
+  background: var(--tinta);
+  transform: scaleX(0);
+}
+.lamina:nth-child(6n + 4) {
+  background: var(--azul);
+}
+@media (max-width: 700px) {
+  .lamina:nth-child(n + 13) {
+    display: none;
+  }
+}

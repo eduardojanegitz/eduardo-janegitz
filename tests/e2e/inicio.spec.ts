@@ -1,0 +1,277 @@
+import { expect, test } from '@playwright/test';
+
+test('cursor vivo: cena pronta, sem erro e sem rolagem lateral', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  await page.goto('/');
+  const stage = page.getByRole('region', { name: 'Abertura' });
+  await expect(stage).toHaveAttribute('data-pronto', 'true', { timeout: 20_000 });
+  await page.mouse.move(200, 300, { steps: 5 });
+  await page.mouse.click(200, 500);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test('no celular, o boneco não cobre o botão da montagem', async ({ page }) => {
+  for (const [width, height] of [
+    [390, 844],
+    [768, 1024],
+    [1024, 1366],
+    [844, 390],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const place = page.getByRole('button', { name: 'Encaixar peça' });
+    await expect(place).toBeVisible({ timeout: 20_000 });
+    const free = await page.evaluate(() => {
+      const clip = getComputedStyle(document.querySelector('canvas')!.parentElement!).clipPath;
+      return Number(/inset\(0px 0px ([\d.]+)px/.exec(clip)?.[1] ?? 0);
+    });
+    const box = (await place.boundingBox())!;
+    expect(box.y, `${width}x${height}`).toBeGreaterThanOrEqual(height - free);
+  }
+});
+
+test('cursor vivo: pelo teclado dá para montar a janela', async ({ page }) => {
+  await page.goto('/');
+  const place = page.getByRole('button', { name: 'Encaixar peça' });
+  await expect(place).toBeVisible({ timeout: 20_000 });
+  await place.focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Enter');
+  await expect(page.getByRole('status')).toHaveText('Interface no ar');
+});
+
+test('cursor vivo: uma peça arrastada até a janela fica nela', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'posições do computador');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const place = page.getByRole('button', { name: 'Encaixar peça' });
+  await expect(place).toBeVisible({ timeout: 20_000 });
+  await page.mouse.move(1260, 400);
+  await page.mouse.down();
+  await page.mouse.move(250, 560, { steps: 12 });
+  await page.waitForTimeout(300);
+  await page.mouse.up();
+  // Com uma já encaixada, faltam só três.
+  for (let i = 0; i < 3; i++) await place.click();
+  await expect(page.getByRole('status')).toHaveText('Interface no ar');
+});
+
+test('a rolagem leva para dentro da janela, e o menu para cada parte', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Encaixar peça' })).toBeVisible({
+    timeout: 20_000,
+  });
+  const menu = page.getByRole('navigation', { name: 'Partes do site' });
+  await expect(menu).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, window.innerHeight));
+  await expect(menu).toBeVisible();
+  for (const [link, title] of [
+    ['Projetos', 'DeResenha'],
+    ['Contato', 'Vamos conversar?'],
+    ['Sobre', 'Da expedição ao código.'],
+  ] as const) {
+    await menu.getByRole('link', { name: link }).click();
+    await expect(page.getByRole('heading', { name: title })).toBeInViewport({ ratio: 0.9 });
+    await expect(menu.getByRole('link', { name: link })).toHaveAttribute('aria-current', 'true');
+  }
+  await page.getByLabel('Fora dele').check();
+  await expect(page.getByRole('heading', { name: /Toco violão/ })).toBeVisible();
+  // Nenhum título pode passar da largura da janela.
+  const cut = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-parte] h2')]
+      .filter((h) => h.scrollWidth > h.clientWidth + 1)
+      .map((h) => h.textContent),
+  );
+  expect(cut).toEqual([]);
+});
+
+test('ao chegar na janela, as palavras saltam e o link já funciona no meio da animação', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Encaixar peça' })).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.evaluate(() => window.scrollTo(0, window.innerHeight));
+  const start = page.locator('[data-parte=inicio]');
+  const contact = start.getByRole('link', { name: 'Contato', exact: true });
+  const running = () =>
+    start.evaluate(
+      (e) => e.getAnimations({ subtree: true }).filter((a) => a.playState !== 'finished').length,
+    );
+  await expect.poll(running).toBeGreaterThan(0);
+  await expect.poll(running, { timeout: 6000 }).toBe(0);
+  for (const letter of await contact.locator('span > span').all())
+    await expect(letter).toHaveCSS('opacity', '1');
+  // De volta à abertura e à janela: o clique não espera as palavras.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(400);
+  await page.evaluate(() => window.scrollTo(0, window.innerHeight));
+  await expect.poll(running).toBeGreaterThan(0);
+  await contact.click({ force: true });
+  await expect(page.getByRole('heading', { name: 'Vamos conversar?' })).toBeInViewport();
+});
+
+test('com a janela pronta, o botão leva para dentro dela', async ({ page }) => {
+  await page.goto('/');
+  const place = page.getByRole('button', { name: 'Encaixar peça' });
+  await expect(place).toBeVisible({ timeout: 20_000 });
+  for (let i = 0; i < 4; i++) await place.click();
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('navigation', { name: 'Partes do site' })).toBeVisible();
+});
+
+test('cursor vivo sem JavaScript: nome, imagem e frases continuam legíveis', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    baseURL: 'http://localhost:3200',
+  });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.getByAltText(/Personagem 3D de Eduardo/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Sobre' })).toContainText('Da expedição ao código');
+  await expect(page.getByRole('link', { name: 'Jogar agora' })).toBeVisible();
+  await context.close();
+});
+
+test('cursor vivo em modo calmo: o nome e a imagem aparecem e a cena não é baixada', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const scene: string[] = [];
+  page.on('request', (request) => request.url().includes('boneco.bin') && scene.push('bin'));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eduardo Janegitz');
+  await expect(page.getByAltText(/Personagem 3D de Eduardo/)).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(scene).toEqual([]);
+});
+
+for (const home of ['/', '/en'])
+  test(`nada dentro da janela é cortado em ${home}, em qualquer largura de tela`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const [width, height] of [
+      [340, 640],
+      [560, 620],
+      [640, 660],
+      [667, 375],
+      [768, 820],
+      [844, 390],
+      [900, 700],
+      [1024, 768],
+      [1920, 1000],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto(home);
+      for (const side of ['trabalho', 'fora']) {
+        await page.locator(`input[value=${side}]`).check();
+        const cut = await page.evaluate(() => {
+          const edge = document.querySelector('#projetos')!.getBoundingClientRect().right + 1;
+          return [...document.querySelectorAll('#sobre *, #projetos *, #contato *')]
+            .filter(
+              (e) => e.getBoundingClientRect().right > edge || e.scrollWidth > e.clientWidth + 1,
+            )
+            .filter((e) => e.matches('h2, h3, p, a, label, dt, dd, strong, button, video, figure'))
+            .filter((e) => getComputedStyle(e).display !== 'inline')
+            .map((e) => e.textContent || e.tagName);
+        });
+        expect(cut, `${side} em ${width}x${height}`).toEqual([]);
+      }
+      const covered = await page.evaluate(() =>
+        [...document.querySelectorAll('article[data-projeto]')]
+          .filter((article) => {
+            const title = article.querySelector('h2')!.getBoundingClientRect();
+            return title.bottom > article.querySelector('p')!.getBoundingClientRect().top;
+          })
+          .map((article) => article.getAttribute('data-projeto')),
+      );
+      expect(covered, `título coberto em ${width}x${height}`).toEqual([]);
+    }
+  });
+
+test('a palavra secreta chama a visita, que vai embora sozinha', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  const files: string[] = [];
+  page.on('request', (request) => request.url().includes('visita') && files.push(request.url()));
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Abertura' })).toHaveAttribute(
+    'data-pronto',
+    'true',
+    { timeout: 20_000 },
+  );
+  expect(files).toEqual([]);
+  await page.keyboard.type('amor', { delay: 80 });
+  const notice = page.getByText('Uma visita abraça Eduardo');
+  await expect(notice).toBeAttached({ timeout: 15_000 });
+  expect(files.length).toBeGreaterThanOrEqual(3);
+  await expect(notice).not.toBeAttached({ timeout: 15_000 });
+  expect(errors).toEqual([]);
+});
+
+test('a palavra secreta em modo calmo mostra uma imagem parada', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/en');
+  await page.waitForLoadState('networkidle');
+  await page.keyboard.type('AMOR');
+  const picture = page.locator('img[src="/media/amor.webp"]');
+  await expect(picture).toBeVisible();
+  await expect(page.getByText('A visitor hugs Eduardo')).toBeAttached();
+  await expect(picture).toHaveCount(0, { timeout: 10_000 });
+});
+
+test('no celular, cinco segundos com o dedo no boneco chamam a visita', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'O gesto é do toque.');
+  test.setTimeout(60_000);
+  const touch = await page.context().newCDPSession(page);
+  const hold = async (x: number, y: number, ms: number) => {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await page.waitForTimeout(ms);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Abertura' })).toHaveAttribute(
+    'data-pronto',
+    'true',
+    { timeout: 20_000 },
+  );
+  await page.evaluate(() => scrollTo({ top: innerHeight, behavior: 'instant' }));
+  await page.waitForTimeout(2500);
+  const notice = page.getByText('Uma visita abraça Eduardo');
+  // Soltar antes da hora, ou segurar longe dele, não chama ninguém.
+  await hold(285, 740, 3500);
+  await hold(60, 200, 5600);
+  await expect(notice).not.toBeAttached();
+  await hold(285, 740, 5600);
+  await expect(notice).toBeAttached({ timeout: 10_000 });
+});
+
+test('em modo calmo, segurar o dedo no retrato mostra a imagem parada', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'O gesto é do toque.');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: 190, y: 480 }],
+  });
+  await expect(page.locator('img[src="/media/amor.webp"]')).toBeVisible({ timeout: 8000 });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+});

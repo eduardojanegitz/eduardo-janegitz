@@ -1,0 +1,416 @@
+.janela {
+  --topo: 20px;
+  --base: 28px;
+  --esquerda: var(--margem);
+  --largura: min(70vw, calc(100vw - 340px));
+  --barra: 48px;
+  --borda: 14px;
+  --altura: calc(100svh - var(--topo) - var(--base));
+  --dentro: calc(var(--altura) - var(--barra) - var(--borda));
+  position: relative;
+  z-index: 2;
+  overflow: clip;
+  background: var(--azul);
+  color: var(--tinta);
+  scroll-margin: 0;
+}
+/* A sombra enorme é da cor do fundo: ela esconde o que rola fora da janela. */
+.moldura {
+  position: sticky;
+  z-index: 2;
+  top: var(--topo);
+  width: var(--largura);
+  height: var(--altura);
+  margin: 0 0 calc(var(--altura) * -1) var(--esquerda);
+  border: var(--borda) solid var(--papel);
+  border-top-width: var(--barra);
+  border-radius: 34px;
+  box-shadow:
+    0 14px 0 var(--sombra),
+    0 0 0 200vmax var(--azul);
+  pointer-events: none;
+}
+.moldura::before {
+  content: '';
+  position: absolute;
+  top: -30px;
+  left: 12px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--tinta);
+  box-shadow:
+    20px 0 var(--tinta),
+    40px 0 var(--tinta);
+}
+.moldura nav {
+  position: absolute;
+  top: calc(var(--barra) * -1);
+  right: 0;
+  display: flex;
+  height: var(--barra);
+  pointer-events: auto;
+}
+.moldura nav a {
+  display: grid;
+  place-items: center;
+  padding: 0 14px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.moldura nav a:is(:hover, [aria-current='true']) {
+  color: #1f4fd0;
+}
+/* O idioma fica separado das partes do site. */
+.moldura nav .idioma {
+  margin: 9px 8px 9px 4px;
+  padding: 0 11px;
+  border-radius: 20px;
+  background: var(--nevoa);
+}
+.moldura nav a:focus-visible,
+.conteudo :focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: -5px;
+}
+.ao_lado {
+  position: absolute;
+  bottom: calc((var(--borda) + var(--base)) * -1);
+  left: calc(100% + var(--borda) - 2.4vw);
+  width: calc(100vw - var(--largura) - var(--esquerda) + 1vw);
+  max-height: 62svh;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.conteudo {
+  /* As medidas de dentro seguem a largura da janela (cqi), não a da tela. */
+  container-type: inline-size;
+  width: calc(var(--largura) - 2 * var(--borda));
+  margin-left: calc(var(--esquerda) + var(--borda));
+  padding: calc(var(--topo) + var(--barra)) 0 calc(var(--base) + var(--borda));
+}
+.conteudo > section,
+.projeto {
+  position: relative;
+  min-height: var(--dentro);
+  padding: clamp(18px, 3vw, 44px);
+  background: var(--nevoa);
+}
+.conteudo [id] {
+  scroll-margin-top: calc(var(--topo) + var(--barra));
+}
+.conteudo h2 {
+  font-family: var(--font-texto), sans-serif;
+  font-size: min(11cqi, 17svh);
+  font-weight: 820;
+  letter-spacing: -0.05em;
+  line-height: 0.88;
+  text-wrap: initial;
+}
+.conteudo h2 span {
+  display: block;
+}
+
+/* Mesmas proporções da janela 3D, para a troca entre as duas não se notar. */
+.conteudo > .inicio {
+  height: var(--dentro);
+  background: var(--papel);
+}
+.inicio > div {
+  position: absolute;
+  inset: calc(var(--barra) * -1) calc(var(--borda) * -1) calc(var(--borda) * -1);
+  font-size: clamp(1.1rem, 3.3cqi, 2.4rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+.inicio :is(a, p) {
+  position: absolute;
+  margin: 0;
+}
+.inicio a {
+  display: flex;
+  align-items: flex-end;
+  padding: clamp(12px, 1.6vw, 26px);
+  border-radius: clamp(16px, 2vw, 30px);
+  text-decoration: none;
+  transition: transform 0.25s var(--assentar);
+}
+.inicio a:hover {
+  transform: scale(0.975);
+}
+.figura {
+  inset: 11% 7.5% 48%;
+  background: var(--azul);
+  font-size: min(13cqi, 20svh);
+  font-weight: 850;
+  letter-spacing: -0.055em;
+  line-height: 0.8;
+}
+.inicio p {
+  top: 59%;
+  left: 7.5%;
+  font-weight: 650;
+}
+.inicio p span {
+  display: block;
+}
+/* Cada letra é um bloco, para poder saltar; os espaços continuam espaços. */
+.letras {
+  white-space: pre;
+}
+.letras span {
+  display: inline-block;
+  transform-origin: 50% 85%;
+}
+.chave {
+  inset: 56.4% 6% 27.4% 61%;
+  background: var(--coral);
+}
+.botao {
+  inset: 79.5% 43% 4.3% 7.5%;
+  background: var(--tinta);
+  color: var(--nevoa);
+}
+.conversa {
+  inset: 79.5% 6% 4.3% 61%;
+  background: var(--nevoa);
+}
+
+.projeto {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 36%) minmax(0, 1fr);
+  gap: 16px 28px;
+  height: max(var(--dentro), 400px);
+}
+.projeto h2 {
+  grid-column: 1 / -1;
+  font-size: min(15.6cqi, 22svh);
+}
+.tela {
+  grid-area: 2 / 2;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  object-position: right bottom;
+}
+.projeto .rodape {
+  grid-area: 2 / 1;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: end;
+  justify-content: flex-end;
+}
+.projeto[data-larga] {
+  grid-template: auto minmax(0, 1fr) auto / 1fr;
+}
+.projeto[data-larga] .tela {
+  grid-area: 2 / 1;
+  object-position: center;
+}
+.projeto[data-larga] .rodape {
+  flex-direction: row;
+  grid-area: 3 / 1;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.conteudo .estudos {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: var(--dentro);
+  padding: clamp(18px, 3vw, 44px);
+  background: var(--coral);
+}
+.estudos h2 {
+  font-size: min(15.6cqi, 22svh);
+}
+.estudos ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  list-style: none;
+}
+.estudos a {
+  display: block;
+  font-size: clamp(1.25rem, 2.6cqi, 2rem);
+  letter-spacing: -0.03em;
+}
+.estudos img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 12px;
+  border-radius: 20px;
+  transition: transform 0.25s var(--assentar);
+}
+.estudos a:hover img {
+  transform: scale(0.98);
+}
+.estudos p {
+  margin-top: 4px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.rodape {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.rodape p {
+  max-width: 30em;
+  font-size: clamp(1.0625rem, 1.5vw, 1.375rem);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.rodape div {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.rodape a,
+.contato a {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: 30px;
+  font-size: 1.125rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+.conteudo > .contato {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+.contato h2 {
+  font-size: min(14.6cqi, 24svh);
+}
+.baloes {
+  display: grid;
+  gap: 10px;
+  justify-items: end;
+}
+.contato p {
+  padding: 16px 26px;
+  border-radius: 30px 30px 6px 30px;
+  background: #fff;
+  font-size: clamp(1.0625rem, 1.6vw, 1.5rem);
+  font-weight: 650;
+}
+.contato ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  list-style: none;
+}
+.contato a {
+  background: var(--tinta);
+  color: var(--nevoa);
+}
+.contato a:hover {
+  background: var(--azul);
+  color: var(--tinta);
+}
+
+/* Mesma regra de `isCompact`, em scene/boneco/encontro.ts. Em pé, o boneco olha a janela de baixo, espiando pela borda. */
+@media (max-aspect-ratio: 4/5), (max-width: 840px) and (min-height: 500px) {
+  .janela {
+    --topo: 10px;
+    --base: 21svh;
+    --esquerda: 10px;
+    --largura: calc(100vw - 20px);
+    --barra: 44px;
+    --borda: 10px;
+  }
+  .moldura {
+    border-radius: 26px;
+    box-shadow:
+      0 8px 0 var(--sombra),
+      0 0 0 200vmax var(--azul);
+  }
+  .moldura nav a {
+    padding: 0 9px;
+    font-size: 0.9375rem;
+  }
+  .ao_lado {
+    right: 0;
+    bottom: calc((var(--borda) + var(--base)) * -1 - 12svh);
+    left: auto;
+    width: 46vw;
+    max-height: 34svh;
+  }
+}
+
+/* Janela estreita: uma coluna, em qualquer formato de tela. */
+@container (max-width: 620px) {
+  .figura {
+    font-size: min(19cqi, 20svh);
+  }
+  .projeto h2,
+  .contato h2 {
+    font-size: 15.2cqi;
+  }
+  .projeto {
+    gap: 14px 18px;
+  }
+  .projeto .rodape {
+    gap: 14px;
+  }
+  .projeto .rodape p {
+    font-size: 1rem;
+  }
+  .projeto[data-larga] .rodape {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .estudos ul {
+    gap: 12px;
+  }
+}
+
+/* Muito estreita: a tela do projeto fica entre o nome e o texto. */
+@container (max-width: 440px) {
+  .projeto,
+  .projeto[data-larga] {
+    grid-template: auto minmax(120px, 1fr) auto / 1fr;
+    height: max(var(--dentro), 440px);
+  }
+  .projeto .tela {
+    grid-area: 2 / 1;
+    object-position: center;
+  }
+  /* O jogo do meio aparece inteiro, e os vizinhos saem pelas bordas. */
+  .projeto[data-larga] .tela {
+    object-fit: cover;
+    object-position: 50% 0;
+  }
+  .projeto .rodape {
+    grid-area: 3 / 1;
+  }
+  .estudos ul {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .estudos img {
+    aspect-ratio: 2.5;
+    margin-bottom: 8px;
+    object-fit: cover;
+  }
+}
+/* Celular deitado. */
+@media (max-height: 499px) {
+  .moldura nav a {
+    padding: 0 8px;
+    font-size: 0.9375rem;
+  }
+}

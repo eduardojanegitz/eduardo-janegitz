@@ -1,0 +1,66 @@
+/* `section` na frente para vencer o espaço padrão das partes da janela. */
+section.sobre.sobre {
+  position: relative;
+  /* Camada própria: nada daqui passa por cima da moldura. */
+  z-index: 0;
+  /* Espaço do seletor, que fica por cima do primeiro quadro dos dois lados. */
+  --seletor: calc(clamp(18px, 3vw, 44px) + 58px);
+  min-height: 0;
+  padding: 0;
+}
+.alterna {
+  position: absolute;
+  z-index: 3;
+  top: clamp(18px, 3vw, 44px);
+  left: clamp(18px, 3vw, 44px);
+  display: flex;
+  margin: 0;
+  padding: 5px;
+  border: 0;
+  border-radius: 40px;
+  background: var(--coral);
+  color: var(--tinta);
+  font-weight: 700;
+}
+.alterna legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.alterna label {
+  position: relative;
+  cursor: pointer;
+}
+.alterna input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.alterna span {
+  display: block;
+  padding: 10px 22px;
+  border-radius: 40px;
+}
+.alterna input:checked + span {
+  background: #fff;
+}
+.alterna input:focus-visible + span {
+  outline: 3px solid var(--tinta);
+}
+.fora,
+.sobre:has(input[value='fora']:checked) .trabalho {
+  display: none;
+}
+.sobre:has(input[value='fora']:checked) .fora {
+  display: block;
+}
+
+section.sobre h2 {
+  text-wrap: balance;
+}

@@ -1,0 +1,42 @@
+.assinatura {
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.eduardo {
+  stroke: var(--tinta);
+  stroke-width: 9;
+}
+.janegitz {
+  stroke: var(--papel);
+  stroke-width: 17;
+}
+/* O pingo do i: um ponto só, um pouco maior que o traço. */
+.janegitz path:last-child {
+  stroke-width: 22;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .assinatura path {
+    --escrita: 1.6s;
+    stroke-dasharray: 1 2;
+    animation: escrever calc(var(--tempo) * var(--escrita)) linear
+      calc(0.15s + var(--inicio) * var(--escrita)) backwards;
+  }
+  .janegitz path:last-child {
+    stroke-dasharray: none;
+    animation-duration: 1ms;
+  }
+}
+@keyframes escrever {
+  from {
+    stroke-dashoffset: 1;
+    visibility: hidden;
+  }
+  1% {
+    visibility: visible;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

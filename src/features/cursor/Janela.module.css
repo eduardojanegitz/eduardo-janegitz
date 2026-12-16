@@ -1,4 +1,6 @@
 .janela {
+  /* A troca de cor do fundo, igual em todas as peças que o pintam. */
+  --troca: 0.5s ease-out;
   --topo: 20px;
   --base: 28px;
   --esquerda: var(--margem);
@@ -12,9 +14,15 @@
   position: relative;
   z-index: 2;
   overflow: clip;
-  background: var(--azul);
+  background: var(--fundo);
   color: var(--tinta);
   scroll-margin: 0;
+  transition: background-color var(--troca);
+}
+@media (prefers-reduced-motion: reduce) {
+  .janela {
+    --troca: 0s;
+  }
 }
 /* A sombra enorme é da cor do fundo: ela esconde o que rola fora da janela. */
 .moldura {
@@ -27,7 +35,8 @@
   border: var(--borda) solid var(--papel);
   border-top-width: var(--barra);
   border-radius: var(--canto);
-  box-shadow: 0 0 0 200vmax var(--azul);
+  box-shadow: 0 0 0 200vmax var(--fundo);
+  transition: box-shadow var(--troca);
   pointer-events: none;
 }
 /* A espessura da janela. Separada da sombra enorme, que custa caro para redesenhar. */
@@ -37,7 +46,8 @@
   inset: auto calc(var(--borda) * -1) calc((var(--borda) + var(--espessura)) * -1);
   height: 60px;
   border-radius: 0 0 var(--canto) var(--canto);
-  box-shadow: inset 0 calc(var(--espessura) * -1) 0 var(--sombra);
+  box-shadow: inset 0 calc(var(--espessura) * -1) 0 var(--base-janela);
+  transition: box-shadow var(--troca);
 }
 .moldura::before {
   content: '';

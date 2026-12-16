@@ -10,7 +10,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
-import { approach, blinkAt, smooth } from './ritmo';
+import { approach, blinkAt, nodAt, smooth } from './ritmo';
 import { loadBody } from './malha';
 import { studio } from './luz';
 import { momentAt, LENGTH, type Moment } from './abraco';
@@ -278,13 +278,13 @@ export class EncontroStage {
     gaze.pitch = 0.04 * moment.hug;
   }
 
-  /** Ele só reage dentro da janela; na abertura, quem manda é a montagem. */
-  react(reaction: Reacao): void {
+  /** Ele só reage dentro da janela; na abertura, quem manda é a montagem. `long` sustenta o gesto. */
+  react(reaction: Reacao, long = false): void {
     if (this.progress < 0.995) return;
-    if (reaction === 'ritmo') this.groove = Math.min(1, this.groove + 0.35);
+    if (reaction === 'ritmo') this.groove = long ? 1.3 : Math.min(1, this.groove + 0.35);
     else if (reaction === 'riso') this.joy = 1;
     else if (reaction === 'festa') this.cheer = this.joy = 1;
-    else if (reaction === 'susto') this.startle = 1;
+    else if (reaction === 'susto') this.startle = long ? 4 : 1;
     else this.nod = 1;
     this.wake(900);
   }
@@ -567,7 +567,7 @@ export class EncontroStage {
     this.joy = approach(this.joy, 0, 1.2, seconds);
     this.startle = approach(this.startle, 0, 2.4, seconds);
     this.cheer = approach(this.cheer, 0, 0.9, seconds);
-    this.nod = approach(this.nod, 0, 2.6, seconds);
+    this.nod = Math.max(0, this.nod - seconds / 0.95);
     this.groove = approach(this.groove, 0, 0.55, seconds);
 
     const clapping = this.highFive(boneco, now, seconds);
@@ -577,6 +577,7 @@ export class EncontroStage {
     const middle = { x: at.x + 0.3, y: at.y - 0.6 };
     const near = 1 - smooth(0.8, 3, Math.hypot(middle.x - this.rosto.x, middle.y - this.rosto.y));
     const cheer = smooth(0.2, 0.5, this.cheer);
+    const startled = smooth(0.2, 0.8, this.startle);
     const nod = smooth(0.1, 0.5, this.nod);
     const area = this.area();
     const focus =
@@ -591,20 +592,19 @@ export class EncontroStage {
     const settling = boneco.update(
       {
         yaw: gaze.yaw * (1 - hello * 0.7) * (1 - cheer * 0.8),
-        pitch: gaze.pitch * (1 - hello) * (1 - cheer) + Math.sin(this.nod * 9) * nod * 0.22,
-        smile: Math.max(0.35, near, hello, laugh, nod, smooth(0.04, 0.4, this.groove)),
-        talk: hello * Math.max(0, Math.sin(since * 13)) * 0.6,
+        pitch: gaze.pitch * (1 - hello) * (1 - cheer),
+        // No susto a boca abre num "oh" em vez de sorrir.
+        smile:
+          (1 - startled) * Math.max(0.35, near, hello, laugh, nod, smooth(0.04, 0.4, this.groove)),
+        talk: Math.max(hello * Math.max(0, Math.sin(since * 13)) * 0.6, startled * 0.55),
         laugh: visit ? visit.moment.joy * 0.6 : laugh,
         groove: smooth(0.04, 0.6, this.groove),
-        surprise: Math.max(
-          smooth(0.2, 0.8, this.startle),
-          hello * 0.4,
-          visit?.moment.surprise ?? 0,
-        ),
+        surprise: Math.max(startled, hello * 0.4, visit?.moment.surprise ?? 0),
         wave: visit ? visit.moment.wave.him : hello,
         palm: raised(this.five) ? 1 : 0,
         tease: teasing(this.five) ? 1 : 0,
         cheer,
+        nod: nodAt(this.nod) * 0.2,
         reach: laugh > 0.1 ? [0, 0] : reach,
       },
       seconds,
@@ -649,7 +649,7 @@ export class EncontroStage {
       this.tour !== null ||
       visit !== null ||
       since < 2.8 ||
-      this.joy + this.cheer + this.nod > 0.01 ||
+      this.joy + this.cheer + this.nod + this.startle > 0.01 ||
       this.groove > 0.04
     );
   }

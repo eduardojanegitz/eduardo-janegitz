@@ -15,3 +15,9 @@ export function blinkAt(elapsed: number): number {
   if (elapsed < 0 || elapsed > 0.2) return 1;
   return elapsed < 0.07 ? 1 - elapsed / 0.07 : (elapsed - 0.07) / 0.13;
 }
+
+/** O "sim" com a cabeça: duas descidas, a segunda menor. `left` vai de 1 a 0. */
+export function nodAt(left: number): number {
+  const t = 1 - Math.min(1, Math.max(0, left));
+  return ((1 - Math.cos(t * Math.PI * 4)) / 2) * (1 - t * 0.5);
+}

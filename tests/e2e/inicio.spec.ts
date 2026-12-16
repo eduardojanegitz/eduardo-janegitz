@@ -90,6 +90,29 @@ test('a rolagem leva para dentro da janela, e o menu para cada parte', async ({ 
   expect(cut).toEqual([]);
 });
 
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`cada projeto pinta o site com a sua cor, movimento ${reducedMotion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto('/');
+    const site = page.locator('[data-janela]');
+    const blue = 'rgb(63, 123, 255)';
+    for (const [slug, color] of [
+      ['deresenha', 'rgb(255, 111, 145)'],
+      ['meluno', 'rgb(123, 227, 172)'],
+      ['duossie', 'rgb(232, 176, 74)'],
+      ['pediste', 'rgb(255, 90, 46)'],
+      ['estudos', blue],
+    ] as const) {
+      await page
+        .locator(`[data-projeto=${slug}]`)
+        .evaluate((item) => item.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await expect(site).toHaveCSS('background-color', color);
+    }
+    await page.locator('#contato').evaluate((item) => item.scrollIntoView({ behavior: 'instant' }));
+    await expect(site).toHaveCSS('background-color', blue);
+  });
+}
+
 test('ao chegar na janela, as palavras saltam e o link já funciona no meio da animação', async ({
   page,
 }) => {

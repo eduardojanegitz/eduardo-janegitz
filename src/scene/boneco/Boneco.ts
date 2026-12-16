@@ -28,6 +28,8 @@ export interface Wish {
   tease: number;
   /** Braços para cima, na comemoração. */
   cheer: number;
+  /** O "sim" com a cabeça, em radianos: vai direto, sem amaciar. */
+  nod: number;
   /** Balanço do corpo no ritmo da música. */
   groove: number;
   /** Quanto cada braço se abre na direção do cursor. */
@@ -176,12 +178,17 @@ export class Boneco {
     const beat = Math.abs(Math.sin(clock * 6.2)) * now.groove;
 
     this.head.rotation.set(
-      now.pitch * 0.6 + bounce * 0.03 - now.laugh * 0.09 + beat * 0.1,
+      now.pitch * 0.6 +
+        bounce * 0.03 -
+        now.laugh * 0.09 +
+        beat * 0.1 +
+        wish.nod -
+        now.surprise * 0.07,
       now.yaw * 0.72,
       -now.yaw * 0.12 + now.laugh * 0.05 - sway * 0.1,
       'YXZ',
     );
-    this.head.position.y = NECK[1] + bounce * 0.005 + now.surprise * 0.008;
+    this.head.position.y = NECK[1] + bounce * 0.005 + now.surprise * 0.02;
     this.root.rotation.set(0, now.yaw * 0.14, -now.yaw * 0.025 + sway * 0.055);
 
     const gaze = (total: number, head: number) => (total - head) * 0.05 + total * 0.022;

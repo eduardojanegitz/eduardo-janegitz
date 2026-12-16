@@ -63,3 +63,11 @@ O cursor fica perto e o boneco ergue a mão. Se a pessoa demora, ele balança a 
 - Depois de bater ou desistir, ele espera 25 segundos para oferecer de novo; se a pessoa só se afastou, 8.
 - Ele não oferece com uma peça na mão, durante o aceno, o passeio do cursor, a visita ou a rolagem, nem dentro da janela no celular, onde a mão ficaria fora da tela.
 - No modo calmo não há cena, então também não há gesto.
+
+## A cor de cada projeto (16/12/2026, aguarda avaliação)
+
+Quando um projeto ocupa o meio da janela por 140 ms, o fundo do site passa para a cor dele em meio segundo, e o boneco reage uma vez: ri no DeResenha, faz que sim no Meluno, se surpreende no Duossie e balança no Pediste. A espera evita que a cor pisque para quem rola rápido.
+
+- As cores e os gestos ficam em `content/projects.ts` (`around` e `reaction`). `Encontro.tsx` troca `--fundo` e `--base-janela` no `html` e a cor da barra do navegador.
+- A transição fica nos elementos que pintam o fundo, não na variável, para a página inteira não ser recalculada a cada quadro.
+- No modo calmo a cor troca sem transição.

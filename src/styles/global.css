@@ -5,6 +5,9 @@
   --coral: #ff8f6b;
   --papel: #f4f7ff;
   --sombra: #b9c6e6;
+  /* O fundo do site e a espessura da janela: cada projeto troca os dois. */
+  --fundo: var(--azul);
+  --base-janela: var(--sombra);
   --margem: clamp(16px, 4vw, 56px);
   --assentar: cubic-bezier(0.12, 0.9, 0.2, 1);
 }
@@ -14,7 +17,7 @@
   box-sizing: border-box;
 }
 html {
-  background: var(--azul);
+  background: var(--fundo);
   color: var(--tinta);
   -webkit-text-size-adjust: 100%;
 }

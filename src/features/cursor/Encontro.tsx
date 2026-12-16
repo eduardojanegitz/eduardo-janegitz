@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { projects } from '@/content/projects';
 import type { Textos } from '@/content/pt';
 import { detectTier } from '@/lib/capability';
 import { glideTo, holdScroll, stopAt } from '@/motion/SmoothScroll';
@@ -11,6 +12,9 @@ import { Assinatura } from '@/ui/Assinatura';
 import { Monogram } from '@/ui/Monogram';
 import { Janela } from './Janela';
 import styles from './Encontro.module.css';
+
+/** Quanto um projeto fica na tela antes de mudar a cor do site: quem rola rápido não vê piscar. */
+const SETTLE_MS = 140;
 
 /** Sem a cena, o boneco é uma imagem da tela inteira, com ele no meio. */
 function onPortrait({ target, clientX, clientY }: globalThis.PointerEvent): boolean {
@@ -34,6 +38,7 @@ export function Encontro({ t }: { t: Textos }) {
   const [complete, setComplete] = useState(false);
   const [inside, setInside] = useState(false);
   const [current, setCurrent] = useState('');
+  const [project, setProject] = useState('');
   const [visit, setVisit] = useState<'cena' | 'foto' | null>(null);
 
   useEffect(() => {
@@ -83,6 +88,9 @@ export function Encontro({ t }: { t: Textos }) {
     let timer = 0;
     let shown = '';
     const parts = [...element.querySelectorAll<HTMLElement>('[data-parte]')];
+    const works = [...element.querySelectorAll<HTMLElement>('[data-projeto]')];
+    let settling = 0;
+    let passing = '';
     let entered = window.scrollY >= start() * 0.995;
     const stops = () =>
       [...element.querySelectorAll<HTMLElement>('[data-toque]')]
@@ -102,6 +110,13 @@ export function Encontro({ t }: { t: Textos }) {
       const middle = parts.find((part) => part.getBoundingClientRect().bottom > height * 0.5);
       const part = progress > 0.995 ? (middle?.dataset.parte ?? '') : '';
       setCurrent(part);
+      const work = works.find((item) => item.getBoundingClientRect().bottom > height * 0.5);
+      const slug = part === 'projetos' ? (work?.dataset.projeto ?? '') : '';
+      if (slug !== passing) {
+        passing = slug;
+        window.clearTimeout(settling);
+        settling = window.setTimeout(() => setProject(slug), SETTLE_MS);
+      }
       const { left, width, height: tall } = frame.getBoundingClientRect();
       const top = parseFloat(getComputedStyle(frame).top) || 0;
       // A primeira peça, no lugar em que ela vai estar quando a janela chegar.
@@ -126,11 +141,30 @@ export function Encontro({ t }: { t: Textos }) {
     return () => {
       stopAt(null);
       window.clearTimeout(timer);
+      window.clearTimeout(settling);
       html.removeAttribute('data-chegada');
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
   }, [immersive, ready]);
+
+  // Cada projeto pinta o site com a cor dele, e o boneco reage uma vez.
+  useEffect(() => {
+    const shown = projects.find(({ slug }) => slug === project);
+    if (!shown) return;
+    const { style } = document.documentElement;
+    const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const before = bar?.content;
+    style.setProperty('--fundo', shown.around.color);
+    style.setProperty('--base-janela', shown.around.edge);
+    if (bar) bar.content = shown.around.color;
+    stage.current?.react(shown.reaction, true);
+    return () => {
+      style.removeProperty('--fundo');
+      style.removeProperty('--base-janela');
+      if (bar && before) bar.content = before;
+    };
+  }, [project]);
 
   // Com uma peça na mão, o dedo arrasta a peça e não a página.
   useEffect(() => {

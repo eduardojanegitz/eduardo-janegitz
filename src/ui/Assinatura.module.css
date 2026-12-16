@@ -5,11 +5,11 @@
   stroke-linejoin: round;
 }
 .eduardo {
-  stroke: var(--tinta);
+  stroke: var(--no-ceu);
   stroke-width: 9;
 }
 .janegitz {
-  stroke: var(--papel);
+  stroke: var(--sobrenome);
   stroke-width: 17;
 }
 /* O pingo do i: um ponto só, um pouco maior que o traço. */

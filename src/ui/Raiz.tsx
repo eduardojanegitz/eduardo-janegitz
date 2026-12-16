@@ -1,5 +1,6 @@
 import { Mona_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { HOUR_SCRIPT } from '@/lib/hora';
 import { RouteCurtain } from '@/motion/RouteCurtain';
 import { SmoothScroll } from '@/motion/SmoothScroll';
 import '@/styles/global.css';
@@ -16,8 +17,10 @@ interface Props {
 /** O documento inteiro, igual nos dois idiomas. */
 export function Raiz({ lang, skip, children }: Props) {
   return (
-    <html lang={lang} className={texto.variable}>
+    // O script da hora marca o <html> antes de o React chegar.
+    <html lang={lang} className={texto.variable} suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: HOUR_SCRIPT }} />
         <a className="pular" href="#conteudo">
           {skip}
         </a>

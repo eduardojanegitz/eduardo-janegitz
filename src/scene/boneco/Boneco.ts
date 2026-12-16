@@ -47,11 +47,13 @@ export interface Hugging {
   roll: number;
   hug: number;
   /** Pontos da cena que cada mão procura. */
-  hands: [Vector3, Vector3];
+  hands: [Vector3 | null, Vector3];
   /** Segurando algo com as duas mãos: quanto cada antebraço gira, espelhado. */
   grip?: number;
   shut: number;
   blush: number;
+  /** A boca aberta num bocejo. */
+  yawn?: number;
 }
 
 const NECK: [number, number, number] = [0, 0.08, -0.04];
@@ -223,9 +225,16 @@ export class Boneco {
     face.uFala.value = Math.max(now.talk, now.laugh * 0.85 + bounce * 0.12, now.grin * 0.8);
     face.uSusto.value = now.surprise;
     face.uCorado.value = hugging?.blush ?? 0;
+    const yawn = hugging?.yawn ?? 0;
+    face.uBocejo.value = yawn;
+    face.uFala.value = Math.max(face.uFala.value * (1 - yawn), yawn * 2.1);
+    face.uSusto.value = Math.max(face.uSusto.value, yawn);
     if (hugging) {
       face.uAbre.value = Math.min(face.uAbre.value, 1 - hugging.shut);
-      face.uRiso.value = Math.max(face.uRiso.value, hugging.shut * 0.7);
+      face.uRiso.value = Math.max(
+        face.uRiso.value,
+        hugging.yawn === undefined ? hugging.shut * 0.7 : 0,
+      );
       this.root.rotation.y += hugging.turn;
       this.head.rotation.z += hugging.roll;
     }

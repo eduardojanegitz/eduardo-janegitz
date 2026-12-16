@@ -13,6 +13,10 @@
   z-index: 1;
   max-width: 58vw;
 }
+/* Os dois botões continuam com a cor deles; o texto muda com a hora. */
+.erro :is(h1, p) {
+  color: var(--no-ceu);
+}
 .erro h1 {
   margin-bottom: 28px;
   font-size: min(11vw, 24svh);
@@ -34,6 +38,7 @@
   font-weight: 650;
   text-decoration: none;
 }
+:global(html[data-noite]) .erro a,
 .erro a:hover {
   background: var(--papel);
   color: var(--tinta);

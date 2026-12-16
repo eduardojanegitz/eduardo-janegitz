@@ -13,6 +13,8 @@ export interface Face {
   uSorriso: { value: number };
   uFala: { value: number };
   uSusto: { value: number };
+  /** A boca estreita e redonda do bocejo. */
+  uBocejo: { value: number };
   /** Bochechas coradas. */
   uCorado: { value: number };
 }
@@ -24,12 +26,13 @@ export const createFace = (): Face => ({
   uSorriso: { value: 0 },
   uFala: { value: 0 },
   uSusto: { value: 0 },
+  uBocejo: { value: 0 },
   uCorado: { value: 0 },
 });
 
 const VERTEX = /* glsl */ `
 attribute vec4 marca;
-uniform float uSorriso, uFala, uSusto;
+uniform float uSorriso, uFala, uSusto, uBocejo;
 varying vec3 vModelo;
 varying float vCabelo, vLabio;
 `;
@@ -45,12 +48,18 @@ if (transformed.z > .1 && transformed.y < .62) {
   // Fala: tudo abaixo da linha dos lábios desce com o queixo.
   vLabio = smoothstep(.0035, -.0035, y - labios);
   float queixo = smoothstep(labios + .0035, labios - .0035, y) * exp(-pow(q / .13, 4.));
-  transformed.y -= uFala * mix(.03, .042, sqrt(meia)) * queixo * mix(.35, 1., meia);
+  transformed.y -= uFala * mix(.03, .042, sqrt(meia)) * queixo
+    * mix(.35, 1., mix(meia, pow(meia, .35), uBocejo));
   // Sorriso: cantos sobem e abrem, bochechas enchem.
   vec2 canto = vec2((q - .115) / .05, (y - .245) / .04);
   vec2 maca = vec2((q - .15) / .06, (y - .33) / .05);
   float c = exp(-dot(canto, canto)), m = exp(-dot(maca, maca));
   transformed += uSorriso * vec3(lado * c * .01, c * .012 + m * .008, m * .012);
+  // Bocejo: os cantos vêm para o meio e descem, e a boca fica redonda.
+  vec2 boca = vec2(q / .15, (y - .215) / .07);
+  float b = uBocejo * exp(-pow(dot(boca, boca), 2.));
+  transformed.x *= 1. - .42 * b;
+  transformed.y += b * ((1. - vLabio) * .012 - .034 * (q / .112) * (q / .112));
   // Sobrancelha: ponta de dentro mais alta, para o rosto ficar amigável; no susto sobe inteira.
   vec2 dentro = vec2((q - .065) / .045, (y - .5) / .032);
   vec2 toda = vec2((q - .12) / .1, (y - .52) / .04);
@@ -60,10 +69,10 @@ if (transformed.z > .1 && transformed.y < .62) {
 
 const FRAGMENT = /* glsl */ `
 uniform vec2 uOlhar;
-uniform float uAbre, uRiso, uFala, uCorado;
+uniform float uAbre, uRiso, uFala, uCorado, uBocejo;
 varying vec3 vModelo;
 varying float vCabelo, vLabio;
-float gOlho, gMolhado;
+float gOlho, gMolhado, gBoca;
 const float CIMA[9] = float[9](.424, .456, .470, .4758, .4756, .4712, .464, .4535, .435);
 const float BAIXO[9] = float[9](.405, .3985, .3925, .389, .388, .3895, .396, .409, .434);
 float curva(float a, float b, float c, float d, float t) {
@@ -83,6 +92,7 @@ vec3 srgb(float r, float g, float b) { return pow(vec3(r, g, b) / 255., vec3(2.2
 const PAINT = /* glsl */ `
 gOlho = 0.;
 gMolhado = 0.;
+gBoca = 0.;
 // Pontinhos claros da textura nas emendas do cabelo.
 diffuseColor.rgb = mix(diffuseColor.rgb, min(diffuseColor.rgb, srgb(44., 35., 33.)), step(.5, vCabelo));
 diffuseColor.rgb += vCabelo * srgb(34., 26., 25.);
@@ -127,9 +137,10 @@ if (vModelo.z > .12 && q > .05 && q < .215 && vModelo.y > .37 && vModelo.y < .5)
 float linhaBoca = .218 + .031 * (q / .112) * (q / .112);
 if (uFala > .02 && vLabio > .03 && vLabio < .97 && q < .106 && vModelo.z > .12 && abs(vModelo.y - linhaBoca) < .012) {
   float borda = smoothstep(.03, .16, vLabio) * smoothstep(.97, .84, vLabio) * smoothstep(.0, .12, uFala);
-  vec3 boca = mix(srgb(74., 20., 24.), srgb(196., 84., 84.), smoothstep(.6, .78, vLabio) * smoothstep(.07, .03, q));
-  boca = mix(boca, srgb(250., 247., 242.), smoothstep(.5, .44, vLabio) * smoothstep(.092, .084, q));
+  vec3 boca = mix(srgb(74., 20., 24.), srgb(196., 84., 84.), smoothstep(.6, .78, vLabio) * smoothstep(.07, .03, q) * (1. - uBocejo));
+  boca = mix(boca, srgb(250., 247., 242.), smoothstep(.5, .44, vLabio) * smoothstep(.092, .084, q) * (1. - smoothstep(.1, .5, uBocejo)));
   diffuseColor.rgb = mix(diffuseColor.rgb, boca, borda);
+  gBoca = borda * uBocejo;
 }
 `;
 
@@ -157,7 +168,7 @@ export function bodyMaterial(map: Texture, normalMap: Texture, face: Face): Mesh
       )
       .replace(
         '#include <normal_fragment_maps>',
-        '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vNormal), gOlho));',
+        '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vNormal), max(gOlho, gBoca)));',
       );
   };
   material.customProgramCacheKey = () => 'boneco';

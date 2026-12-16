@@ -12,7 +12,7 @@ import {
 } from 'three';
 import { approach, blinkAt, nodAt, smooth } from './ritmo';
 import { loadBody } from './malha';
-import { studio } from './luz';
+import { LAMPS, studio } from './luz';
 import { momentAt, LENGTH, type Moment } from './abraco';
 import { Boneco, type Hugging } from './Boneco';
 import { CursorVivo } from './CursorVivo';
@@ -22,6 +22,7 @@ import { next, raised, recoil, rest, teasing, type Onde } from './palma';
 import { awaits, strideAt } from './passeio';
 import type { Visita } from './Visita';
 import type { Lugar } from '@/motion/turma';
+import { DROWSY, YAWN, yawnAt, type Bocejo } from './bocejo';
 import { farewell } from './despedida';
 import type { Fase } from './fases';
 import { Montagem, type Area, type Hold } from './montagem';
@@ -86,6 +87,9 @@ export class EncontroStage {
   /** Embalo da música: sobe a cada corda tocada. */
   private groove = 0;
   private disposed = false;
+  /** O sono da noite: quando alguém mexe, a espera recomeça. Ele boceja uma vez só. */
+  private drowsy = 0;
+  private yawned = -1e5;
   /** 0 na abertura, 1 quando a janela virou o site. */
   private progress = 0;
   /** A despedida: 0 na última página da janela, 1 com ela nas mãos do boneco. */
@@ -119,6 +123,7 @@ export class EncontroStage {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly events: Events,
+    private night = false,
   ) {
     this.renderer = new WebGLRenderer({
       canvas,
@@ -130,8 +135,9 @@ export class EncontroStage {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.scene.environment = studio(this.renderer);
-    this.scene.environmentIntensity = 0.85;
-    const key = new DirectionalLight('#fff4ea', 1.7);
+    const lamp = LAMPS[night ? 'noite' : 'dia'];
+    this.scene.environmentIntensity = lamp.ambient;
+    const key = new DirectionalLight(...lamp.key);
     key.position.set(-3.2, 4.6, 6);
     key.target.position.set(0, -0.6, 0);
     key.castShadow = true;
@@ -139,7 +145,7 @@ export class EncontroStage {
     key.shadow.radius = 6;
     key.shadow.normalBias = 0.03;
     Object.assign(key.shadow.camera, { left: -4, right: 4, top: 3, bottom: -4, near: 2, far: 15 });
-    const rim = new DirectionalLight('#c4d6ff', 1.5);
+    const rim = new DirectionalLight(...lamp.rim);
     rim.position.set(4, 2.5, -4);
     this.scene.add(key, key.target, rim, this.cursor.group, this.pieces.group, this.burst.group);
     this.scene.add(this.products.group);
@@ -428,7 +434,21 @@ export class EncontroStage {
     this.events.onComplete(this.pieces.complete);
   }
 
+  /** Ninguém mexe há um tempo e é noite: ele boceja, se estiver de mãos e boca livres. */
+  private yawn(): void {
+    const idle = this.progress < 0.04 || this.progress > 0.995;
+    const busy = this.guest || this.tour || this.phase || this.pieces.holding || raised(this.five);
+    if (document.hidden || !idle || busy || this.ending > 0) return;
+    this.wake(YAWN * 1000 + 300);
+    window.clearTimeout(this.drowsy);
+    this.night = false;
+    this.yawned = performance.now();
+  }
+
   wake(duration = AWAKE_MS): void {
+    window.clearTimeout(this.drowsy);
+    if (this.night && !this.disposed)
+      this.drowsy = window.setTimeout(() => this.yawn(), DROWSY * 1000);
     this.awakeUntil = Math.max(this.awakeUntil, performance.now() + duration);
     if (this.frame || !this.boneco) return;
     this.last = performance.now();
@@ -437,6 +457,7 @@ export class EncontroStage {
 
   dispose(): void {
     this.disposed = true;
+    window.clearTimeout(this.drowsy);
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();
     this.path?.dispose();
@@ -638,6 +659,12 @@ export class EncontroStage {
     return { turn: 0, roll: 0.05 * hug, hug, hands, grip: 0.8, shut: 0, blush: 0 };
   }
 
+  /** A mão direita da tela cobre um lado da boca; a outra fica onde estava. */
+  private sleep(boneco: Boneco, { open, shut, hand, lean }: Bocejo): Hugging {
+    const hands: [null, Vector3] = [null, boneco.spot(0.2, 0.06, 0.36)];
+    return { turn: 0, roll: 0.08 * lean, hug: hand, hands, shut, blush: 0, yawn: open };
+  }
+
   private draw(seconds: number): boolean {
     const { boneco, at, tilt } = this;
     if (!boneco) return false;
@@ -743,6 +770,8 @@ export class EncontroStage {
     // Com uma peça na mão de quem visita, ele mostra onde ela vai.
     if (this.pieces.holding) reach[0] = 1;
     const held = (!this.compact && this.path?.pose(boneco)) || undefined;
+    const sleepy = (now - this.yawned) / 1000;
+    const yawn = visit ? yawnAt(0) : yawnAt(sleepy);
     const settling = boneco.update(
       {
         yaw: gaze.yaw * (1 - hello * 0.7) * (1 - cheer * 0.8),
@@ -750,6 +779,7 @@ export class EncontroStage {
         // No susto a boca abre num "oh" em vez de sorrir.
         smile:
           (1 - startled) *
+          (1 - yawn.open) *
           Math.max(0.35, near, proud, hello, laugh, nod, smooth(0.04, 0.4, this.groove)),
         talk: Math.max(hello * Math.max(0, Math.sin(since * 13)) * 0.6, startled * 0.55),
         laugh: visit ? visit.moment.joy * 0.6 : laugh,
@@ -760,11 +790,14 @@ export class EncontroStage {
         palm: raised(this.five) ? 1 : 0,
         tease: teasing(this.five) ? 1 : 0,
         cheer,
-        nod: nodAt(this.nod) * 0.2,
+        nod: nodAt(this.nod) * 0.2 - yawn.lean * 0.2,
         reach: laugh > 0.1 ? [0, 0] : reach,
       },
       seconds,
-      visit?.pose ?? (hold && arms > 0 ? this.carry(hold, arms * this.grip) : held),
+      visit?.pose ??
+        (hold && arms > 0
+          ? this.carry(hold, arms * this.grip)
+          : (held ?? (sleepy < YAWN ? this.sleep(boneco, yawn) : undefined))),
     );
     // Na batida ele é jogado para o lado, e a mão aparece inteira.
     const thrown = docked ? 0 : recoil((now - this.slapped) / 1000);
@@ -809,6 +842,7 @@ export class EncontroStage {
       this.tour !== null ||
       visit !== null ||
       since < 2.8 ||
+      sleepy < YAWN ||
       this.joy + this.cheer + this.nod + this.startle > 0.01 ||
       this.groove > 0.04
     );

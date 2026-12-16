@@ -13,7 +13,7 @@ Responda em português do Brasil. Leia `docs/decisions.md` antes de mudar algo c
 
 ## Código
 
-- O movimento responde a quem visita (ponteiro, toque, rolagem). As exceções são o nome se escrevendo e o aceno na abertura, o piscar e a chegada dos quadros "Fora dele" (um acorde e as fotos caindo na mesa, uma vez).
+- O movimento responde a quem visita (ponteiro, toque, rolagem). As exceções são o nome se escrevendo e o aceno na abertura, o piscar, o bocejo da noite (uma vez) e a chegada dos quadros "Fora dele" (um acorde e as fotos caindo na mesa, uma vez).
 - Toda animação tem versão para `prefers-reduced-motion`, e o conteúdo existe em HTML sem WebGL e sem JavaScript.
 - Regras de movimento são funções puras (`scene/boneco/encontro.ts`, `scene/boneco/ritmo.ts`), com testes.
 - Nada de laço de animação rodando em repouso. A cena 3D só desenha enquanto está acordada (`EncontroStage.wake`).

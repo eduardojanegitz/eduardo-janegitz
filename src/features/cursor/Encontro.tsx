@@ -11,6 +11,7 @@ import {
 import { projects } from '@/content/projects';
 import type { Textos } from '@/content/pt';
 import { detectTier } from '@/lib/capability';
+import { atNight } from '@/lib/hora';
 import {
   glideTo,
   glideToEdge,
@@ -112,10 +113,8 @@ export function Encontro({ t }: { t: Textos }) {
       try {
         const scene = await import('@/scene/boneco/EncontroStage');
         if (cancelled) return;
-        const created = new scene.EncontroStage(surface, {
-          onComplete: setComplete,
-          onEnter: glideTo,
-        });
+        const events = { onComplete: setComplete, onEnter: glideTo };
+        const created = new scene.EncontroStage(surface, events, atNight());
         stage.current = created;
         await created.start();
         if (cancelled) return;
@@ -273,6 +272,13 @@ export function Encontro({ t }: { t: Textos }) {
   useEffect(() => {
     stage.current?.show((project || null) as Produto | null);
   }, [project, ready]);
+
+  // À noite, a barra do navegador escurece com o site.
+  useEffect(() => {
+    const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (bar && atNight())
+      bar.content = getComputedStyle(document.documentElement).getPropertyValue('--ceu').trim();
+  }, []);
 
   // Cada projeto pinta o site com a cor dele, e o boneco reage uma vez.
   useEffect(() => {

@@ -6,7 +6,7 @@
   --ele-x: calc((var(--margem) + min(70vw, 100vw - 340px) + 100vw) / 2);
   --ele-y: 62svh;
   position: relative;
-  background: var(--azul);
+  background: var(--ceu);
   /* No iPhone, segurar o dedo no boneco não abre a prévia do link que está atrás dele. */
   -webkit-touch-callout: none;
 }
@@ -43,7 +43,7 @@
 .palco {
   position: relative;
   height: 100svh;
-  color: var(--tinta);
+  color: var(--no-ceu);
   touch-action: pan-y;
   user-select: none;
 }
@@ -204,7 +204,7 @@
 .fim {
   position: relative;
   height: 100svh;
-  color: var(--tinta);
+  color: var(--no-ceu);
 }
 .site[data-imersivo='true'] .fim {
   z-index: 1;
@@ -259,8 +259,15 @@
 }
 .despedida button {
   background: none;
-  box-shadow: inset 0 0 0 2px var(--tinta);
+  box-shadow: inset 0 0 0 2px var(--no-ceu);
+  color: var(--no-ceu);
+}
+:global(html[data-noite]) .despedida a {
+  background: var(--papel);
   color: var(--tinta);
+}
+:global(html[data-noite]) .despedida a:hover {
+  background: var(--sobrenome);
 }
 .despedida :is(a, button):hover {
   background: var(--papel);
@@ -309,8 +316,11 @@
   color: var(--nevoa);
 }
 .jogo button:focus-visible {
-  outline: 3px solid var(--tinta);
+  outline: 3px solid var(--no-ceu);
   outline-offset: 3px;
+}
+:is(.topo, .despedida) :focus-visible {
+  outline-color: var(--no-ceu);
 }
 .topo {
   position: absolute;

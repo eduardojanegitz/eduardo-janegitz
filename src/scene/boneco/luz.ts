@@ -10,6 +10,15 @@ import {
   type WebGLRenderer,
 } from 'three';
 
+/** A luz da frente, a de trás e a do ambiente. À noite, só a luminária atrás dele está acesa. */
+export const LAMPS: Record<
+  'dia' | 'noite',
+  { key: [string, number]; rim: [string, number]; ambient: number }
+> = {
+  dia: { key: ['#fff4ea', 1.7], rim: ['#c4d6ff', 1.5], ambient: 0.85 },
+  noite: { key: ['#ffcf96', 1.5], rim: ['#ffb566', 3.4], ambient: 0.42 },
+};
+
 /** Luz de estúdio: caixas grandes e macias, desenhadas uma vez num mapa de ambiente. */
 export function studio(renderer: WebGLRenderer): Texture {
   const scene = new Scene();

@@ -125,3 +125,10 @@ Em "Um degrau por vez", o degrau da vez fica azul e o boneco recebe o objeto da 
 - `leap` e `land`, em `src/motion/turma.ts`: a cena empresta o lugar de cada personagem (`lend`), os desenhos assumem e saltam para o meio da tela; com a página nova pronta, cada um pousa no seu `data-pouso`. Leva cerca de 1,8 s.
 - Sem a cena, eles saem do próprio link. Com movimento reduzido, a página abre direto, com eles já pousados.
 - As telas da capa são decodificadas antes do pouso, para o voo não engasgar.
+
+## A noite e o bocejo (aprovados em 16/12/2026)
+
+- `src/lib/hora.ts` marca `data-noite` no `<html>` antes da primeira pintura. `?hora=22` no endereço mostra a noite a qualquer hora. A troca acontece ao abrir a página, não durante a visita.
+- As cores da noite são variáveis em `styles/global.css`; as luzes da cena, `LAMPS` em `scene/boneco/luz.ts`.
+- O bocejo (`scene/boneco/bocejo.ts`) é um movimento que ninguém pediu: só à noite, uma vez por visita, depois de 9 s sem ninguém mexer, e só com ele de mãos livres. Dura 3,4 s, e a cena volta a dormir.
+- Sem a cena ou com movimento reduzido não há bocejo, e o boneco em imagem recebe a mesma luz por filtro.

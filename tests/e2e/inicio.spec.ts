@@ -93,7 +93,8 @@ test('a rolagem leva para dentro da janela, e o menu para cada parte', async ({ 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`cada projeto pinta o site com a sua cor, movimento ${reducedMotion}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion });
-    await page.goto('/');
+    // Ao meio-dia: à noite o azul é outro.
+    await page.goto('/?hora=12');
     const site = page.locator('[data-janela]');
     const blue = 'rgb(63, 123, 255)';
     for (const [slug, color] of [
@@ -112,6 +113,21 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await expect(site).toHaveCSS('background-color', blue);
   });
 }
+
+test('à noite o fundo escurece antes de a página aparecer, e de dia não', async ({ page }) => {
+  for (const [hour, color] of [
+    [22, 'rgb(26, 42, 108)'],
+    [12, 'rgb(63, 123, 255)'],
+  ] as const) {
+    // Só o HTML: a hora não espera o resto do site.
+    await page.goto(`/?hora=${hour}`, { waitUntil: 'commit' });
+    await expect(page.locator('html')).toHaveCSS('background-color', color);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      hour === 22 ? '#1a2a6c' : '#3f7bff',
+    );
+  }
+});
 
 test('na trajetória, os degraus acendem em ordem com a rolagem', async ({ page }) => {
   await page.goto('/');

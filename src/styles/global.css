@@ -6,7 +6,11 @@
   --papel: #f4f7ff;
   --sombra: #b9c6e6;
   /* O fundo do site e a espessura da janela: cada projeto troca os dois. */
-  --fundo: var(--azul);
+  --fundo: var(--ceu);
+  --ceu: var(--azul);
+  /* O que é escrito direto no fundo, e o sobrenome. */
+  --no-ceu: var(--tinta);
+  --sobrenome: var(--papel);
   --base-janela: var(--sombra);
   /* A luz atrás do boneco: clareia perto dele e escurece longe, sobre qualquer cor de fundo. */
   --luz: radial-gradient(
@@ -18,6 +22,23 @@
   --longe: radial-gradient(closest-side, rgb(0 0 0 / 0) 40%, rgb(0 0 0 / 0.1));
   --margem: clamp(16px, 4vw, 56px);
   --assentar: cubic-bezier(0.12, 0.9, 0.2, 1);
+}
+/* Das 18h às 6h: o azul escurece e uma luminária acende atrás dele. Ver `lib/hora.ts`. */
+html[data-noite] {
+  --ceu: #1a2a6c;
+  --base-janela: #8fa0cf;
+  --no-ceu: var(--papel);
+  --sobrenome: #ffd79a;
+  --luz: radial-gradient(
+    closest-side,
+    rgb(255 196 120 / 0.62),
+    rgb(255 196 120 / 0.3) 20%,
+    rgb(255 196 120 / 0) 42%
+  );
+}
+/* O boneco em imagem, para quem não vê a cena, fica sob a mesma luminária. */
+html[data-noite] img:is([src^='/media/boneco'], [src^='/media/fim'], [src^='/media/amor']) {
+  filter: sepia(0.22) saturate(1.25) brightness(0.86);
 }
 *,
 *::before,

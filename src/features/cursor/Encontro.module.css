@@ -64,16 +64,16 @@
    de dentro dela, letra por letra. O instante (--toque) vem de `passeio.ts`. */
 .site[data-imersivo='true'][data-dentro='true'] {
   & [data-toque] {
-    animation: afundar 0.5s var(--toque) backwards;
+    animation: afundar 0.42s var(--toque) backwards;
   }
   & [data-toque] > span > span {
-    animation: saltar 0.62s calc(var(--toque) + 0.05s + var(--letra) * 0.032s) backwards;
+    animation: saltar 0.5s calc(var(--toque) + var(--letra) * 0.022s) backwards;
   }
   & [data-parte='inicio'] p > span {
-    animation: revelar 0.6s 0.62s var(--assentar) backwards;
+    animation: revelar 0.5s 0.25s var(--assentar) backwards;
   }
   & [data-parte='inicio'] p > span + span {
-    animation-delay: 0.72s;
+    animation-delay: 0.33s;
   }
   /* Só o texto desce: a área de toque do link já está no lugar. */
   & [data-moldura] nav a > span {
@@ -104,9 +104,9 @@
 @keyframes saltar {
   from {
     opacity: 0;
-    transform: translateY(45%) scale(0.5, 0);
+    transform: translateY(30%) scale(0.6, 0.2);
   }
-  12% {
+  8% {
     opacity: 1;
   }
   38% {
@@ -136,14 +136,12 @@
     transform: translateY(-70%);
   }
 }
-.site[data-imersivo='true'][data-dentro='true'] [data-moldura] {
-  animation: pousar 0.35s var(--assentar) backwards;
+.site[data-imersivo='true'][data-dentro='true'] [data-moldura]::after {
+  animation: pousar 0.25s backwards;
 }
 @keyframes pousar {
   from {
-    box-shadow:
-      0 0 0 var(--sombra),
-      0 0 0 200vmax var(--azul);
+    opacity: 0;
   }
 }
 .site[data-imersivo='true'] [data-moldura] > img {

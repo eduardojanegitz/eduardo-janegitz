@@ -3,8 +3,42 @@
 import { useEffect } from 'react';
 import Lenis from 'lenis';
 import { prefersReducedMotion } from '@/lib/capability';
+import { arrive } from './entrada';
 
 let instance: Lenis | null = null;
+/** Onde a janela começa, e até quando a rolagem espera nela. */
+let start: (() => number) | null = null;
+let heldUntil = 0;
+
+/** Faz a rolagem parar na janela em vez de passar direto por ela. */
+export function stopAt(place: (() => number) | null): void {
+  start = place;
+}
+
+/** A janela chegou: a rolagem espera as palavras. */
+export function holdScroll(ms: number): void {
+  heldUntil = performance.now() + ms;
+}
+
+function guard({ deltaX, deltaY, event }: { deltaX: number; deltaY: number; event: Event }) {
+  const wheel = event.type === 'wheel' && !(event as WheelEvent).ctrlKey;
+  if (!instance || !start || !wheel || Math.abs(deltaX) >= Math.abs(deltaY)) return true;
+  const top = start();
+  const answer = arrive({
+    at: instance.animatedScroll,
+    target: instance.targetScroll,
+    delta: deltaY,
+    start: top,
+    holding: performance.now() < heldUntil,
+  });
+  if (answer === 'livre') return true;
+  // Fora do Lenis, a roda rolaria a página do jeito nativo.
+  if (event.cancelable) event.preventDefault();
+  // Pouca freada no fim: a janela já assenta sozinha, e parar devagar a deixaria vazia.
+  if (answer !== 'segura')
+    instance.scrollTo(top, { duration: answer, easing: (t) => 1 - (1 - t) ** 1.25 });
+  return false;
+}
 
 /** Posiciona a página nova sem animar: na âncora, se houver, ou no topo. */
 export function placeScroll(hash: string): void {
@@ -36,7 +70,9 @@ export function SmoothScroll() {
     const media = matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)');
     const apply = () => {
       instance?.destroy();
-      instance = media.matches ? new Lenis({ anchors: true, autoRaf: true }) : null;
+      instance = media.matches
+        ? new Lenis({ anchors: true, autoRaf: true, virtualScroll: guard })
+        : null;
     };
     apply();
     media.addEventListener('change', apply);

@@ -47,7 +47,9 @@ O nome se escreve uma vez, traço por traço, em 1,6 s (`src/ui/Assinatura.modul
 
 ## Palavras da janela (15/12/2026, aguarda avaliação)
 
-Começa quando a rolagem termina a transição. O cursor toca as quatro peças entre 0,42 s e 1,5 s (`passeio.ts`), e cada palavra leva cerca de 0,6 s mais 32 ms por letra. Repete só se a pessoa volta à abertura e entra de novo. No modo calmo não há cena nem passeio: as palavras já estão lá.
+Revisto em 16/12/2026, a pedido de Eduardo. Enquanto a janela cresce, o cursor já vai para cima da primeira peça. Ele toca as quatro entre 0,08 s e 0,74 s (`passeio.ts`), sem frear em cada uma, e cada palavra leva 0,5 s mais 22 ms por letra. Repete só se a pessoa volta à abertura e entra de novo. No modo calmo não há cena nem passeio: as palavras já estão lá.
+
+**A rolagem para na janela.** Passados 80% da abertura, ou com um impulso que chegaria lá, a rolagem termina a entrada sozinha (0,35 a 0,8 s) e espera as palavras por cerca de 0,9 s (`READABLE`). Depois volta a ser livre. Voltar para cima nunca é bloqueado, e os links do menu também não. Com mouse e trackpad a regra é `src/motion/entrada.ts`; no toque é o `scroll-snap` do navegador, ligado só durante a chegada (`data-chegada`).
 
 ## Visita secreta (15/12/2026, aguarda avaliação)
 

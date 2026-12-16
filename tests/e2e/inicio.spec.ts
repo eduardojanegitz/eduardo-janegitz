@@ -275,3 +275,58 @@ test('em modo calmo, segurar o dedo no retrato mostra a imagem parada', async ({
   await expect(page.locator('img[src="/media/amor.webp"]')).toBeVisible({ timeout: 8000 });
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 });
+
+test('um impulso forte de rolagem para na janela até as palavras aparecerem', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'No toque, quem para é o scroll-snap do navegador.');
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Encaixar peça' })).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.mouse.move(700, 450);
+  for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 300);
+  const menu = page.getByRole('navigation', { name: 'Partes do site' });
+  await expect(menu).toBeVisible();
+  // O resto do impulso não empurra a pessoa para fora.
+  await page.mouse.wheel(0, 600);
+  const last = page.locator('[data-toque="3"] span > span').last();
+  await expect(last).toHaveCSS('opacity', '1');
+  const screens = () => page.evaluate(() => window.scrollY / window.innerHeight);
+  expect(await screens()).toBeCloseTo(1, 2);
+  // Depois disso a rolagem volta a ser da pessoa, para os dois lados.
+  await page.waitForTimeout(1200);
+  await page.mouse.wheel(0, 500);
+  await expect.poll(screens).toBeGreaterThan(1.4);
+  await page.mouse.wheel(0, -1200);
+  await expect.poll(screens).toBeLessThan(0.9);
+});
+
+test('no celular, o dedo solto perto da janela assenta nela', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'O gesto é do toque.');
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Abertura' })).toHaveAttribute(
+    'data-pronto',
+    'true',
+    { timeout: 20_000 },
+  );
+  const touch = await page.context().newCDPSession(page);
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+    touch.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: y === undefined ? [] : [{ x: 12, y }],
+    });
+  const swipe = async () => {
+    await send('touchStart', 700);
+    for (let y = 600; y >= 50; y -= 110) await send('touchMove', y);
+    await send('touchEnd');
+  };
+  const screens = () => page.evaluate(() => window.scrollY / window.innerHeight);
+  await swipe();
+  await expect.poll(screens).toBeCloseTo(1, 2);
+  // Solta a pessoa assim que as palavras aparecem.
+  await expect(page.locator('html')).not.toHaveAttribute('data-chegada');
+  await swipe();
+  await expect.poll(screens).toBeGreaterThan(1.4);
+});

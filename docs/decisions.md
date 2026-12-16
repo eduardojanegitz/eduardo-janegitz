@@ -246,3 +246,7 @@ Imagens de frente e de lado recebidas em 15/12/2026 (`frente.webp`, `lado.webp`)
 ## Limpeza (15/12/2026)
 
 A pedido de Eduardo, saíram de `referencias/` as versões recusadas do boneco (v1, v2 e v4), os protótipos, os testes do gerador e as imagens de propostas já decididas. Este documento ainda cita esses caminhos como histórico; os arquivos não existem mais na pasta.
+
+## Chegada na janela (16/12/2026)
+
+Eduardo apontou atraso e travamento quando o cursor toca as peças, e que quem rola rápido perde essa parte. Ele pediu para controlar a velocidade. **Aprovado por Eduardo ("ficou bom"):** o cursor chega antes, as palavras aparecem em cerca de metade do tempo e a rolagem para na janela até elas surgirem. Falta testar o impulso do dedo em celular real. Detalhes em `docs/motion-system.md`. Depois da chegada, o cursor volta para o lado do boneco e não fica sobre os textos (`awaits`, em `passeio.ts`).

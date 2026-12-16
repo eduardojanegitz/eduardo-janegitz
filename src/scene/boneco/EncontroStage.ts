@@ -17,7 +17,7 @@ import { momentAt, LENGTH, type Moment } from './abraco';
 import { Boneco, type Hugging } from './Boneco';
 import { CursorVivo } from './CursorVivo';
 import { isCompact, lookAt, reachFor, type Point } from './encontro';
-import { strideAt } from './passeio';
+import { awaits, strideAt } from './passeio';
 import type { Visita } from './Visita';
 import { Montagem, type Area } from './montagem';
 
@@ -82,6 +82,8 @@ export class EncontroStage {
   /** 0 na abertura, 1 quando a janela virou o site. */
   private progress = 0;
   private box: Box | null = null;
+  /** A janela está chegando: o cursor vai na frente e espera sobre a primeira peça. */
+  private first: Point | null = null;
   private part = '';
   /** O passeio do cursor pelas peças: onde tocar, em pixels, e de onde ele saiu. */
   private tour: { stops: () => Point[]; since: number; leg: number; from: Point } | null = null;
@@ -152,7 +154,7 @@ export class EncontroStage {
   }
 
   /** A rolagem: avanço da abertura, lugar da janela em HTML e parte em que se está. */
-  travel(progress: number, box: Box, part: string): void {
+  travel(progress: number, box: Box, part: string, first: Point | null): void {
     if (part !== this.part) {
       // Ao chegar no contato ele acena; nas outras partes, concorda com a cabeça.
       if (part === 'contato') this.greeting = performance.now();
@@ -160,6 +162,7 @@ export class EncontroStage {
     }
     // Quem já foi para outra parte não espera o passeio terminar.
     if (part !== 'inicio') this.tour = null;
+    this.first = awaits(this.progress, progress, this.first !== null) ? first : null;
     Object.assign(this, { progress, box, part });
     this.wake(900);
   }
@@ -167,6 +170,7 @@ export class EncontroStage {
   /** A janela virou o site: o cursor toca em cada peça, e a palavra dela aparece. */
   visit(stops: () => Point[]): void {
     const { x, y } = this.at;
+    this.first = null;
     this.tour = { stops, since: performance.now(), leg: 0, from: { x, y } };
     this.wake(900);
   }
@@ -433,9 +437,15 @@ export class EncontroStage {
     boneco.group.position.set(rosto.x, rosto.y - 0.435 * scale, 0);
   }
 
+  /** Ponto da cena sob um pixel da tela, no plano do cursor. */
+  private pixel({ x, y }: Point): Vector3 {
+    const { clientWidth, clientHeight } = this.canvas;
+    return this.project({ x: (x / clientWidth) * 2 - 1, y: 1 - (y / clientHeight) * 2 });
+  }
+
   /** Posição do cursor no passeio. Sem passeio, devolve nulo. */
   private stroll(now: number): Point | null {
-    const { tour, canvas, at } = this;
+    const { tour, at } = this;
     if (!tour) return null;
     const stops = tour.stops();
     const { leg, amount, lift } = strideAt((now - tour.since) / 1000, stops.length);
@@ -450,10 +460,7 @@ export class EncontroStage {
       this.nod = 1;
       return null;
     }
-    const to = this.project({
-      x: (stop.x / canvas.clientWidth) * 2 - 1,
-      y: 1 - (stop.y / canvas.clientHeight) * 2,
-    });
+    const to = this.pixel(stop);
     return {
       x: tour.from.x + (to.x - tour.from.x) * amount,
       y: tour.from.y + (to.y - tour.from.y) * amount + lift * 0.22,
@@ -477,10 +484,13 @@ export class EncontroStage {
     if (visit && this.compact) Object.assign(dock, { x: this.rosto.x, y: this.rosto.y + 1.5 });
     const leading = docked ? null : this.pointer;
     const stroll = docked ? this.stroll(now) : null;
-    const goal = stroll ?? (docked ? dock : leading ? this.project(leading) : home);
+    // Enquanto a janela cresce, ele paira um pouco acima de onde vai tocar.
+    const first = docked && this.first ? this.pixel(this.first) : null;
+    if (first) first.y += 0.3;
+    const goal = stroll ?? first ?? (docked ? dock : leading ? this.project(leading) : home);
     const [fromX, fromY] = [at.x, at.y];
     // Colado no ponteiro quando há um; sem ele, volta devagar para perto do boneco.
-    const speed = stroll ? 60 : leading ? 38 : docked ? 9 : 3.5;
+    const speed = stroll ? 90 : leading ? 38 : docked ? 9 : 3.5;
     at.x = approach(at.x, goal.x, speed, seconds);
     at.y = approach(at.y, goal.y, speed, seconds);
     const lean = (value: number) => Math.max(-1, Math.min(1, (value / (seconds || 1)) * 0.12));

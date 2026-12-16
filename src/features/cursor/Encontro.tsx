@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { Textos } from '@/content/pt';
 import { detectTier } from '@/lib/capability';
-import { glideTo } from '@/motion/SmoothScroll';
+import { glideTo, holdScroll, stopAt } from '@/motion/SmoothScroll';
 import { HOLD, LENGTH, listen } from '@/scene/boneco/abraco';
 import type { EncontroStage, Reacao } from '@/scene/boneco/EncontroStage';
+import { READABLE } from '@/scene/boneco/passeio';
 import { Assinatura } from '@/ui/Assinatura';
 import { Monogram } from '@/ui/Monogram';
 import { Janela } from './Janela';
@@ -73,9 +74,16 @@ export function Encontro({ t }: { t: Textos }) {
   useEffect(() => {
     const element = root.current;
     const frame = element?.querySelector<HTMLElement>('[data-moldura]');
-    if (!element || !frame) return;
+    const page = element?.querySelector<HTMLElement>('[data-janela]');
+    if (!element || !frame || !page) return;
+    const html = document.documentElement;
+    const layers = element.querySelectorAll<HTMLElement>('[data-avanco]');
+    // Onde a janela começa. No celular a barra do navegador muda a altura da tela, mas não isto.
+    const start = () => page.offsetTop;
+    let timer = 0;
+    let shown = '';
     const parts = [...element.querySelectorAll<HTMLElement>('[data-parte]')];
-    let entered = window.scrollY >= window.innerHeight * 0.995;
+    let entered = window.scrollY >= start() * 0.995;
     const stops = () =>
       [...element.querySelectorAll<HTMLElement>('[data-toque]')]
         .sort((a, b) => Number(a.dataset.toque) - Number(b.dataset.toque))
@@ -85,23 +93,40 @@ export function Encontro({ t }: { t: Textos }) {
         });
     const update = () => {
       const height = window.innerHeight;
-      const progress = immersive ? Math.min(1, Math.max(0, window.scrollY / height)) : 1;
-      element.style.setProperty('--p', progress.toFixed(4));
+      const progress = immersive ? Math.min(1, Math.max(0, window.scrollY / start())) : 1;
+      // Só nas camadas da abertura: no elemento de fora, a página toda seria recalculada.
+      const advance = progress.toFixed(4);
+      if (advance !== shown) layers.forEach((layer) => layer.style.setProperty('--p', advance));
+      shown = advance;
       setInside(progress > 0.995);
       const middle = parts.find((part) => part.getBoundingClientRect().bottom > height * 0.5);
       const part = progress > 0.995 ? (middle?.dataset.parte ?? '') : '';
       setCurrent(part);
       const { left, width, height: tall } = frame.getBoundingClientRect();
       const top = parseFloat(getComputedStyle(frame).top) || 0;
-      stage.current?.travel(progress, { left, top, width, height: tall }, part);
+      // A primeira peça, no lugar em que ela vai estar quando a janela chegar.
+      const first = { x: left + width * 0.585, y: top + tall * 0.282 };
+      stage.current?.travel(progress, { left, top, width, height: tall }, part, first);
       const within = progress > 0.995;
-      if (within && !entered && part === 'inicio') stage.current?.visit(stops);
+      if (within && !entered && part === 'inicio') {
+        stage.current?.visit(stops);
+        holdScroll(READABLE * 1000);
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => html.removeAttribute('data-chegada'), READABLE * 1000);
+      } else if (!within || part !== 'inicio') {
+        window.clearTimeout(timer);
+        html.toggleAttribute('data-chegada', immersive && !within);
+      }
       entered = within;
     };
     update();
+    if (immersive) stopAt(start);
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
     return () => {
+      stopAt(null);
+      window.clearTimeout(timer);
+      html.removeAttribute('data-chegada');
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
@@ -244,11 +269,12 @@ export function Encontro({ t }: { t: Textos }) {
       onPointerLeave={() => stage.current?.leave()}
     >
       {/* Por cima de tudo, para o cursor 3D passar também sobre o botão. */}
-      <div className={styles.camada} aria-hidden="true">
+      <div className={styles.camada} data-avanco aria-hidden="true">
         <canvas ref={canvas} />
       </div>
       <section
         className={styles.palco}
+        data-avanco
         data-pronto={ready}
         aria-label={t.opening.label}
         inert={immersive && inside}

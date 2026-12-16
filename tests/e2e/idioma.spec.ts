@@ -45,7 +45,7 @@ test('em inglês, o estudo abre e volta sem sair do idioma', async ({ page }) =>
   await page.goto('/en#projetos');
   await page.getByRole('link', { name: 'See the case study' }).click();
   await expect(page).toHaveURL('/en/projects/deresenha');
-  await expect(page.locator('[class*=cortina]')).toBeHidden();
+  await expect(page.locator('body > [class*=turma]')).toBeHidden();
   await page.getByRole('link', { name: 'Back to projects' }).click();
   await expect(page).toHaveURL('/en#projetos');
 });

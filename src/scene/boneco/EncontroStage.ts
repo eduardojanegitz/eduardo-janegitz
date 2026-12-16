@@ -21,6 +21,7 @@ import { isCompact, lookAt, reachFor, type Point } from './encontro';
 import { next, raised, recoil, rest, teasing, type Onde } from './palma';
 import { awaits, strideAt } from './passeio';
 import type { Visita } from './Visita';
+import type { Lugar } from '@/motion/turma';
 import { farewell } from './despedida';
 import type { Fase } from './fases';
 import { Montagem, type Area, type Hold } from './montagem';
@@ -364,6 +365,25 @@ export class EncontroStage {
     this.tapped = 'mao';
     if (this.progress < 0.04) this.at.copy(find(PLANE));
     return true;
+  }
+
+  /** A turma do DeResenha sai da cena para outra página. Devolve onde cada um estava, em pixels. */
+  lend(): Lugar[] | null {
+    const gang = this.products.gang();
+    if (!gang) return null;
+    const { left, top, width, height } = this.canvas.getBoundingClientRect();
+    const pixel = (point: Vector3) => {
+      const { x, y } = point.project(this.camera);
+      return { x: left + ((x + 1) / 2) * width, y: top + ((1 - y) / 2) * height };
+    };
+    const spots = gang.map(({ at, size }) => {
+      const side = pixel(at.clone().add(new Vector3(size, 0, 0)));
+      const { x, y } = pixel(at);
+      return { x, y, size: side.x - x };
+    });
+    this.products.group.visible = false;
+    this.wake();
+    return spots;
   }
 
   /** O ponteiro está sobre o objeto de um projeto? */

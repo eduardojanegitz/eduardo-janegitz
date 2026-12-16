@@ -1,11 +1,18 @@
 import Image from 'next/image';
 import type { Estudo } from '@/content/estudo';
+import { Peca } from '@/ui/Peca';
 import { CurtainLink } from '@/motion/RouteCurtain';
 import { Turma } from './Turma';
 import styles from './EstudoDeResenha.module.css';
 
 const APP = 'https://www.deresenha.app';
 const SCREENS = ['deresenha-jogos', 'deresenha-inicio', 'deresenha-sala'] as const;
+/** Quais personagens pousam em cada celular. */
+const LANDING = [
+  [0, 1, 2],
+  [0, 1, 2, 3, 4, 5],
+  [3, 4, 5],
+];
 const PHONES = ['Ana', 'Beto', 'Caio', 'Duda'];
 /** Quem recebe a palavra diferente na demonstração. */
 const ODD = 'Caio';
@@ -35,16 +42,26 @@ export function EstudoDeResenha({ t }: { t: Estudo }) {
           </a>
         </div>
         <div className={styles.telas}>
-          {SCREENS.map((src) => (
-            <Image
-              key={src}
-              src={`/media/projetos/${src}.webp`}
-              width={600}
-              height={1231}
-              alt={t.screens[src]}
-              priority
-              unoptimized
-            />
+          {SCREENS.map((src, i) => (
+            <div key={src}>
+              {/* A turma chega da página inicial e pousa nos celulares de fora; em tela estreita,
+                  onde eles passam da borda, no do meio. */}
+              <div className={styles.pouso} aria-hidden="true">
+                {LANDING[i]!.map((n) => (
+                  <span key={n} data-pouso={n} data-ri>
+                    <Peca index={n} />
+                  </span>
+                ))}
+              </div>
+              <Image
+                src={`/media/projetos/${src}.webp`}
+                width={600}
+                height={1231}
+                alt={t.screens[src]}
+                priority
+                unoptimized
+              />
+            </div>
           ))}
         </div>
       </header>

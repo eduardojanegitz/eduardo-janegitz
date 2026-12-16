@@ -20,6 +20,7 @@ import {
   stepBy,
   stopAt,
 } from '@/motion/SmoothScroll';
+import { lendFrom } from '@/motion/turma';
 import { HOLD, LENGTH, listen } from '@/scene/boneco/abraco';
 import { signs } from '@/scene/boneco/despedida';
 import type { EncontroStage, Reacao } from '@/scene/boneco/EncontroStage';
@@ -290,6 +291,12 @@ export function Encontro({ t }: { t: Textos }) {
       if (bar && before) bar.content = before;
     };
   }, [project]);
+
+  // Ao abrir o estudo do DeResenha, os personagens saem da cena e vão junto.
+  useEffect(() => {
+    lendFrom(() => stage.current?.lend() ?? null);
+    return () => lendFrom(null);
+  }, []);
 
   // Com uma peça na mão, o dedo arrasta a peça e não a página.
   useEffect(() => {

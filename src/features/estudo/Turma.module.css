@@ -11,33 +11,9 @@
   font-size: clamp(1rem, 1.5vw, 1.375rem);
   font-weight: 750;
 }
-.turma svg {
-  width: 100%;
-  overflow: visible;
-}
-.peca {
-  transition: transform 0.2s var(--assentar);
-}
-/* A Bolota ri sempre; as outras riem quando alguém passa por elas. */
-.turma li:hover .peca {
-  transform: translateY(5px);
-}
-.riso:not([data-sempre='true']),
-.serio:has(+ [data-sempre='true']),
-.turma li:hover .serio {
-  opacity: 0;
-}
-.turma li:hover .riso {
-  opacity: 1;
-}
 @media (max-width: 800px) {
   .turma {
     grid-template-columns: repeat(3, 1fr);
     gap: 24px 14px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .peca {
-    transition: none;
   }
 }

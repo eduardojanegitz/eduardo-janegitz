@@ -9,12 +9,35 @@ test('vai da janela ao estudo do DeResenha e volta para os projetos', async ({ p
   await expect(link).toBeVisible({ timeout: 20_000 });
   await link.click();
   await expect(page).toHaveURL('/projetos/deresenha');
-  await expect(page.locator('[class*=cortina]')).toBeHidden();
+  await expect(page.locator('body > [class*=turma]')).toBeHidden();
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await page.getByRole('link', { name: 'Voltar aos projetos' }).click();
   await expect(page).toHaveURL('/#projetos');
   await expect(page.getByRole('heading', { name: 'DeResenha' })).toBeInViewport({ ratio: 0.9 });
   expect(errors).toEqual([]);
+});
+
+test('a turma do DeResenha leva ao estudo e pousa nos celulares da capa', async ({ page }) => {
+  await page.goto('/#projetos');
+  const link = page.getByRole('link', { name: 'Ver o estudo' });
+  await expect(link).toBeVisible({ timeout: 20_000 });
+  const flying = page.locator('body > [class*=turma]');
+  await expect(flying).toBeHidden();
+  await link.click();
+  await expect(flying).toBeVisible();
+  await expect(page).toHaveURL('/projetos/deresenha');
+  await expect(flying).toBeHidden();
+  await expect(page.locator('html')).not.toHaveAttribute('data-voando');
+  await expect(page.locator('[data-pouso]:visible')).toHaveCount(6);
+});
+
+test('com movimento reduzido, o estudo abre sem a passagem', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#projetos');
+  await page.getByRole('link', { name: 'Ver o estudo' }).click();
+  await expect(page).toHaveURL('/projetos/deresenha');
+  await expect(page.locator('body > [class*=turma]')).toBeHidden();
+  await expect(page.locator('[data-pouso]:visible')).toHaveCount(6);
 });
 
 for (const [url, common, odd] of [

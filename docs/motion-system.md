@@ -118,3 +118,10 @@ Em "Um degrau por vez", o degrau da vez fica azul e o boneco recebe o objeto da 
 - Os movimentos são funções puras em `jogada.ts`: começam e terminam no lugar. O que muda de vez (a cara do personagem, a etapa marcada) muda no meio da resposta.
 - No DeResenha vale o personagem mais perto do clique, e os vizinhos pulam em onda a partir dele. Um novo clique só conta quando a resposta termina.
 - Com o mouse sobre um objeto, o ponteiro vira a mãozinha (`data-brinca`).
+
+## A passagem para o estudo (aprovada em 16/12/2026)
+
+- Só o link "Ver o estudo" a usa (`gang`, em `CurtainLink`). As outras trocas de página seguem com a cortina.
+- `leap` e `land`, em `src/motion/turma.ts`: a cena empresta o lugar de cada personagem (`lend`), os desenhos assumem e saltam para o meio da tela; com a página nova pronta, cada um pousa no seu `data-pouso`. Leva cerca de 1,8 s.
+- Sem a cena, eles saem do próprio link. Com movimento reduzido, a página abre direto, com eles já pousados.
+- As telas da capa são decodificadas antes do pouso, para o voo não engasgar.

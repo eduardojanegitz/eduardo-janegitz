@@ -1,0 +1,24 @@
+.desenho {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.peca {
+  transition: transform 0.2s var(--assentar);
+}
+li:hover > .desenho .peca {
+  transform: translateY(5px);
+}
+.riso:not([data-sempre='true']),
+.serio:has(+ [data-sempre='true']),
+:is(li:hover, [data-ri]) > .desenho .serio {
+  opacity: 0;
+}
+:is(li:hover, [data-ri]) > .desenho .riso {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .peca {
+    transition: none;
+  }
+}

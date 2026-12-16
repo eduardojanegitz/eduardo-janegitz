@@ -409,6 +409,16 @@ export class Produtos {
     return true;
   }
 
+  /** Centro e tamanho de cada personagem do DeResenha na cena, ou nada se não estão todos ali. */
+  gang(): { at: Vector3; size: number }[] | null {
+    if (!this.group.visible || this.springs.deresenha.some(({ at }) => at < 0.9)) return null;
+    const { scale } = FIT.deresenha;
+    return this.pieces.deresenha.map(({ at: [x, y] }) => ({
+      at: this.group.localToWorld(new Vector3(x * scale, y * scale, 0)),
+      size: scale * this.group.scale.x,
+    }));
+  }
+
   /** Quanto há de objeto em cena, de 0 a 1. */
   get shown(): number {
     return Math.min(1, Math.max(...Object.values(this.springs).map((list) => list[0]!.at)));

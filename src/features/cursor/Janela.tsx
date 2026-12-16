@@ -140,7 +140,7 @@ export function Janela({ t, current, onReact }: Props) {
                 <p>{t.projects.items[slug].text}</p>
                 <div>
                   {study && (
-                    <CurtainLink href={t.study} style={{ boxShadow: 'inset 0 0 0 2px' }}>
+                    <CurtainLink gang href={t.study} style={{ boxShadow: 'inset 0 0 0 2px' }}>
                       {t.projects.study}
                     </CurtainLink>
                   )}

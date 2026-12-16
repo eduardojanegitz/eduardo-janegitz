@@ -139,6 +139,37 @@ test('na trajetória, os degraus acendem em ordem com a rolagem', async ({ page 
   await expect(track).not.toHaveAttribute('data-fase');
 });
 
+test('o objeto do projeto avisa que pode ser clicado, e o clique não sai da página', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'no celular não há ponteiro para avisar');
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Encaixar peça' })).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.evaluate(() => window.scrollTo(0, window.innerHeight));
+  await page.waitForTimeout(2000);
+  await page.locator('[data-projeto=meluno]').evaluate((element) => {
+    const top = element.getBoundingClientRect().top + window.scrollY - 60;
+    window.scrollTo({ top, behavior: 'instant' });
+  });
+  const site = page.locator('[data-imersivo]');
+  const { right, height } = await page.locator('[data-moldura]').evaluate((element) => ({
+    right: element.getBoundingClientRect().right,
+    height: window.innerHeight,
+  }));
+  const middle = (right + page.viewportSize()!.width) / 2;
+  await expect(async () => {
+    await page.mouse.move(middle + Math.random() * 4, height * 0.21);
+    await expect(site).toHaveAttribute('data-brinca', '', { timeout: 200 });
+  }).toPass({ timeout: 10_000 });
+  await page.mouse.click(middle, height * 0.21);
+  await page.mouse.move(right / 2, height / 2);
+  await expect(site).not.toHaveAttribute('data-brinca');
+  await expect(page).toHaveURL('/');
+});
+
 test('um impulso forte da roda passa por todos os degraus, e o mouse também os acende', async ({
   page,
   isMobile,

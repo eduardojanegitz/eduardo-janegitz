@@ -335,6 +335,10 @@ export class EncontroStage {
       const find = this.find(this.pointer);
       const { x, y } = find(PLANE);
       if (this.slap(find)) return this.wake();
+      if (this.progress > 0.995 && this.products.click(find(this.products.group.position.z))) {
+        this.joy = Math.max(1, this.joy);
+        return this.wake();
+      }
       if (opening && this.pieces.complete && this.pieces.covers(find(0))) {
         this.events.onEnter(DOORS[this.pieces.hit(find)] ?? 'janela');
       } else if (opening && this.pieces.grab(find)) {
@@ -360,6 +364,12 @@ export class EncontroStage {
     this.tapped = 'mao';
     if (this.progress < 0.04) this.at.copy(find(PLANE));
     return true;
+  }
+
+  /** O ponteiro está sobre o objeto de um projeto? */
+  get playable(): boolean {
+    if (!this.pointer || this.progress < 0.995 || this.guest) return false;
+    return this.products.touches(this.find(this.pointer)(this.products.group.position.z));
   }
 
   /** O ponto da tela (de -1 a 1) está sobre o boneco? */

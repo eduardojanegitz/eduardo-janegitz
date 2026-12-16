@@ -401,13 +401,14 @@ export function Encontro({ t }: { t: Textos }) {
 
   const react = useCallback((reaction: Reacao) => stage.current?.react(reaction), []);
 
-  const follow = (event: PointerEvent) => {
+  const follow = (event: PointerEvent<HTMLElement>) => {
     const box = canvas.current?.getBoundingClientRect();
     if (!box) return;
     stage.current?.move(
       ((event.clientX - box.left) / box.width) * 2 - 1,
       1 - ((event.clientY - box.top) / box.height) * 2,
     );
+    event.currentTarget.toggleAttribute('data-brinca', stage.current?.playable ?? false);
   };
 
   return (

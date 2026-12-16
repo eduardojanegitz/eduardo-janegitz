@@ -112,3 +112,9 @@ Em "Um degrau por vez", o degrau da vez fica azul e o boneco recebe o objeto da 
 - O boneco olha o objeto chegar. A seta desce para a mão dele, dando a volta por fora do rosto; em tela estreita, sai de cena.
 - Depois de chegar, o objeto fica parado e só acompanha de leve o ponteiro.
 - Com movimento reduzido ou sem WebGL não há objeto: são enfeite, e o conteúdo do projeto está todo em HTML.
+
+### O clique nos objetos (aprovado em 16/12/2026)
+
+- Os movimentos são funções puras em `jogada.ts`: começam e terminam no lugar. O que muda de vez (a cara do personagem, a etapa marcada) muda no meio da resposta.
+- No DeResenha vale o personagem mais perto do clique, e os vizinhos pulam em onda a partir dele. Um novo clique só conta quando a resposta termina.
+- Com o mouse sobre um objeto, o ponteiro vira a mãozinha (`data-brinca`).

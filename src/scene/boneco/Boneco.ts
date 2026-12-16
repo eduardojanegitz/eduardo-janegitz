@@ -23,6 +23,9 @@ export interface Wish {
   surprise: number;
   /** Aceno com o braço direito da tela. */
   wave: number;
+  /** Mão erguida para o "toca aqui", e balançando para chamar. */
+  palm: number;
+  tease: number;
   /** Braços para cima, na comemoração. */
   cheer: number;
   /** Balanço do corpo no ritmo da música. */
@@ -66,12 +69,16 @@ export class Boneco {
     laugh: 0,
     surprise: 0,
     wave: 0,
+    palm: 0,
+    tease: 0,
     cheer: 0,
     groove: 0,
     left: 0,
     right: 0,
   };
   private readonly look = { yaw: 0, pitch: 0 };
+  /** Recuo da mão na batida: uma mola. */
+  private readonly hit = { angle: 0, speed: 0 };
   private clock = 0;
   private blinkStart = -1;
   private nextBlink = 2.8;
@@ -118,6 +125,18 @@ export class Boneco {
     return this.head.localToWorld(new Vector3(-0.2 - NECK[0], 0.3 - NECK[1], 0.16 - NECK[2]));
   }
 
+  /** A palma da mão direita da tela, na cena. */
+  palm(): Vector3 {
+    const { fore } = this.arms[1]!;
+    const at = new Vector3(PALM[0] - ELBOW[0], PALM[1] - ELBOW[1], PALM[2] - ELBOW[2]);
+    return fore.localToWorld(at);
+  }
+
+  /** A mão é jogada para trás pela batida. */
+  slap(): void {
+    this.hit.speed -= 16;
+  }
+
   blink(): void {
     this.blinkStart = this.clock;
   }
@@ -136,6 +155,8 @@ export class Boneco {
       ['laugh', 11],
       ['surprise', 11],
       ['wave', 7],
+      ['palm', 10],
+      ['tease', 6],
       ['cheer', 9],
       ['groove', 6],
       ['left', 5],
@@ -183,11 +204,17 @@ export class Boneco {
     }
 
     // Em repouso os braços descem; cada um abre ou acena por cima disso.
-    const swing = Math.sin(clock * 9.5) * now.wave;
+    const swing = Math.sin(clock * 9.5) * now.wave + Math.sin(clock * 8) * now.tease * 0.6;
+    const { hit } = this;
+    for (let i = 0; i < 4; i++) {
+      hit.speed += (-420 * hit.angle - 17 * hit.speed) * (seconds / 4);
+      hit.angle += hit.speed * (seconds / 4);
+    }
+    moving ||= Math.abs(hit.angle) + Math.abs(hit.speed) > 0.01;
     this.arms.forEach(({ upper, fore }, i) => {
       const side = i ? 1 : -1;
       const open = i ? now.right : now.left;
-      const wave = i ? now.wave : 0;
+      const wave = i ? Math.max(now.wave, now.palm) : 0;
       const rest = -0.52 + open * 0.62 + bounce * 0.03 + side * sway * 0.16 + beat * 0.12;
       const lift = rest + (0.62 + bounce * 0.12 - rest) * now.cheer;
       const fold = (0.06 + open * 0.5) * (1 - now.cheer) + 0.75 * now.cheer;
@@ -198,9 +225,9 @@ export class Boneco {
         side * (lift * (1 - wave) + 0.42 * wave),
       );
       fore.rotation.set(
-        0,
+        i ? hit.angle : 0,
         -side * 0.25 * (1 - wave),
-        side * (fold * (1 - wave) + (1.62 + swing * 0.26) * wave),
+        side * (fold * (1 - wave) + (1.62 + now.palm * 0.14 + swing * 0.26) * wave),
       );
     });
     if (hugging && hugging.hug > 0) {

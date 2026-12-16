@@ -54,3 +54,12 @@ Revisto em 16/12/2026, a pedido de Eduardo. Enquanto a janela cresce, o cursor j
 ## Visita secreta (15/12/2026, aguarda avaliação)
 
 Responde à palavra "amor" digitada em qualquer lugar da página inicial. No celular, a cinco segundos com o dedo parado no boneco. Dura 9,6 s (`abraco.ts`) e não se repete enquanto a visita está em cena. No modo calmo, uma imagem parada fica 6 s na tela. Leitores de tela recebem uma frase.
+
+## Toca aqui (aprovado em 16/12/2026)
+
+O cursor fica perto e o boneco ergue a mão. Se a pessoa demora, ele balança a mão; depois de uns seis segundos, desiste. Quando o cursor encosta na palma, a mão recua, a seta é jogada para o lado, saem risquinhos e ele sorri. No celular, um toque nele chama a mão, e outro na palma bate.
+
+- As regras ficam em `palma.ts` (tempos, espera entre ofertas e o recuo da seta) e os risquinhos, em `Estalo.ts`.
+- Depois de bater ou desistir, ele espera 25 segundos para oferecer de novo; se a pessoa só se afastou, 8.
+- Ele não oferece com uma peça na mão, durante o aceno, o passeio do cursor, a visita ou a rolagem, nem dentro da janela no celular, onde a mão ficaria fora da tela.
+- No modo calmo não há cena, então também não há gesto.

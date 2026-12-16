@@ -16,7 +16,9 @@ import { studio } from './luz';
 import { momentAt, LENGTH, type Moment } from './abraco';
 import { Boneco, type Hugging } from './Boneco';
 import { CursorVivo } from './CursorVivo';
+import { Estalo } from './Estalo';
 import { isCompact, lookAt, reachFor, type Point } from './encontro';
+import { next, raised, recoil, rest, teasing, type Onde } from './palma';
 import { awaits, strideAt } from './passeio';
 import type { Visita } from './Visita';
 import { Montagem, type Area } from './montagem';
@@ -92,6 +94,12 @@ export class EncontroStage {
   /** A visita em cena e o instante em que entrou. */
   private guest: { visita: Visita; since: number } | null = null;
   private calling = false;
+  private five = rest();
+  private fiveAt = 0;
+  /** Onde foi o clique: no celular o dedo sai antes de a seta chegar. */
+  private tapped: Onde | null = null;
+  private slapped = -1e5;
+  private readonly burst = new Estalo();
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -118,7 +126,7 @@ export class EncontroStage {
     Object.assign(key.shadow.camera, { left: -4, right: 4, top: 3, bottom: -4, near: 2, far: 15 });
     const rim = new DirectionalLight('#c4d6ff', 1.5);
     rim.position.set(4, 2.5, -4);
-    this.scene.add(key, key.target, rim, this.cursor.group, this.pieces.group);
+    this.scene.add(key, key.target, rim, this.cursor.group, this.pieces.group, this.burst.group);
     this.observer = new ResizeObserver(() => this.resize());
   }
 
@@ -294,17 +302,32 @@ export class EncontroStage {
     if (this.pointer) {
       const find = this.find(this.pointer);
       const { x, y } = find(PLANE);
+      if (this.slap(find)) return this.wake();
       if (opening && this.pieces.complete && this.pieces.covers(find(0))) {
         this.events.onEnter(DOORS[this.pieces.hit(find)] ?? 'janela');
       } else if (opening && this.pieces.grab(find)) {
         this.joy = 0;
-      } else if (Math.abs(x - this.rosto.x) < 1.15 && y < this.rosto.y + 1.2) this.joy = 1;
-      else if (opening) {
+      } else if (Math.abs(x - this.rosto.x) < 1.15 && y < this.rosto.y + 1.2) {
+        this.joy = Math.max(1, this.joy);
+        this.tapped = 'perto';
+      } else if (opening) {
         this.startle = 1;
         this.boneco?.blink();
       }
     }
     this.wake();
+  }
+
+  /** O clique foi na mão erguida? */
+  private slap(find: (z: number) => Vector3): boolean {
+    const { boneco } = this;
+    if (!boneco || this.five.fase !== 'espera') return false;
+    const palm = boneco.palm();
+    const { x, y } = find(palm.z);
+    if (Math.hypot(x - palm.x, y - palm.y) > 0.2 * boneco.group.scale.x) return false;
+    this.tapped = 'mao';
+    if (this.progress < 0.04) this.at.copy(find(PLANE));
+    return true;
   }
 
   /** O ponto da tela (de -1 a 1) está sobre o boneco? */
@@ -356,6 +379,7 @@ export class EncontroStage {
     this.observer.disconnect();
     this.boneco?.dispose();
     this.cursor.dispose();
+    this.burst.dispose();
     void this.visitor?.then((visita) => visita.dispose()).catch(() => undefined);
     this.pieces.dispose();
     this.scene.environment?.dispose();
@@ -467,6 +491,46 @@ export class EncontroStage {
     };
   }
 
+  /** Onde o cursor está em relação à mão. Na abertura vale a ponta da seta; na janela, o ponteiro. */
+  private whereabouts(boneco: Boneco, now: number): Onde {
+    const { progress, pointer, rosto } = this;
+    const settled = progress < 0.04 || progress > 0.995;
+    const busy = this.guest || this.tour || this.first || this.pieces.holding || this.cheer > 0.1;
+    // No celular, dentro da janela, a mão ficaria fora da tela.
+    const hidden = this.compact && progress > 0.5;
+    if (!settled || busy || hidden || now - this.greeting < 2800) return 'ocupado';
+    if (!pointer) return 'solto';
+    const palm = boneco.palm();
+    const size = boneco.group.scale.x;
+    const away = (from: Point, x: number, y: number) => {
+      const at = this.project(from, palm.z);
+      return Math.hypot(at.x - x, at.y - y) / size;
+    };
+    const tip = progress > 0.5 ? pointer : this.at.clone().project(this.camera);
+    if (this.five.desde > 0.25 && away(tip, palm.x, palm.y) < 0.16) return 'mao';
+    return away(pointer, rosto.x + 0.25 * size, rosto.y - 0.2 * size) < 0.62 ? 'perto' : 'longe';
+  }
+
+  /** Ele oferece a mão a quem chega perto, e os dois batem. */
+  private highFive(boneco: Boneco, now: number, seconds: number): boolean {
+    const before = this.five.fase;
+    const where = this.whereabouts(boneco, now);
+    const onde = where === 'ocupado' ? where : (this.tapped ?? where);
+    this.tapped = null;
+    // Relógio de verdade: a espera entre uma oferta e outra conta também com a cena dormindo.
+    this.five = next(this.five, onde, (now - this.fiveAt) / 1000);
+    this.fiveAt = now;
+    if (this.five.fase === 'batida' && before === 'espera') {
+      boneco.slap();
+      this.slapped = now;
+      this.press = 1;
+      // Acima de 1, o sorriso demora mais a passar.
+      this.joy = 2.2;
+      this.burst.at(boneco.palm().add(new Vector3(0, 0, 0.3)));
+    }
+    return this.burst.update(seconds) || raised(this.five) || now - this.slapped < 900;
+  }
+
   private draw(seconds: number): boolean {
     const { boneco, at, tilt } = this;
     if (!boneco) return false;
@@ -475,6 +539,9 @@ export class EncontroStage {
     this.placeBoneco(boneco, aside);
     const docked = this.progress > 0.3;
     const home = this.compact ? { x: 0.62, y: -0.55 } : { x: 1.02, y: -0.3 };
+    // Sem ponteiro, a seta sobe para não ficar na frente da mão erguida.
+    if (raised(this.five))
+      Object.assign(home, this.compact ? { x: 0.76, y: 0.7 } : { x: 1.3, y: 0.7 });
     // Dentro da janela o ponteiro normal volta, e a seta fica ao lado do boneco.
     const dock = this.compact
       ? { x: this.rosto.x - 1.12, y: this.rosto.y + 0.3 }
@@ -503,6 +570,7 @@ export class EncontroStage {
     this.nod = approach(this.nod, 0, 2.6, seconds);
     this.groove = approach(this.groove, 0, 0.55, seconds);
 
+    const clapping = this.highFive(boneco, now, seconds);
     const since = (now - this.greeting) / 1000;
     const hello = smooth(0.1, 0.5, since) * (1 - smooth(2.1, 2.6, since));
     const laugh = smooth(0.2, 0.65, this.joy);
@@ -534,13 +602,20 @@ export class EncontroStage {
           visit?.moment.surprise ?? 0,
         ),
         wave: visit ? visit.moment.wave.him : hello,
+        palm: raised(this.five) ? 1 : 0,
+        tease: teasing(this.five) ? 1 : 0,
         cheer,
         reach: laugh > 0.1 ? [0, 0] : reach,
       },
       seconds,
       visit?.pose,
     );
+    // Na batida ele é jogado para o lado, e a mão aparece inteira.
+    const thrown = docked ? 0 : recoil((now - this.slapped) / 1000);
     this.cursor.group.position.copy(at);
+    this.cursor.group.position.x += thrown * (this.compact ? 0.34 : 0.55);
+    this.cursor.group.position.y += thrown * 0.12;
+    this.cursor.group.rotation.z = -thrown * 0.35;
     // Na mão de quem visita ele encolhe, para não cobrir o rosto do boneco.
     const size = this.compact ? 0.36 : docked ? 0.4 : leading ? 0.46 : 0.72;
     this.size = approach(this.size, size, 6, seconds);
@@ -570,6 +645,7 @@ export class EncontroStage {
       settling ||
       shifting ||
       travelling ||
+      clapping ||
       this.tour !== null ||
       visit !== null ||
       since < 2.8 ||

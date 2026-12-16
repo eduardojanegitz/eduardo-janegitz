@@ -250,3 +250,13 @@ A pedido de Eduardo, saíram de `referencias/` as versões recusadas do boneco (
 ## Chegada na janela (16/12/2026)
 
 Eduardo apontou atraso e travamento quando o cursor toca as peças, e que quem rola rápido perde essa parte. Ele pediu para controlar a velocidade. **Aprovado por Eduardo ("ficou bom"):** o cursor chega antes, as palavras aparecem em cerca de metade do tempo e a rolagem para na janela até elas surgirem. Falta testar o impulso do dedo em celular real. Detalhes em `docs/motion-system.md`. Depois da chegada, o cursor volta para o lado do boneco e não fica sobre os textos (`awaits`, em `passeio.ts`).
+
+## Cinco melhorias (16/12/2026)
+
+**Aprovado por Eduardo:** fazer as cinco, uma de cada vez, começando pela primeira. A referência é a forma de pensar do site do Lando Norris, sem nenhum material dele.
+
+1. **Passar o cursor no boneco.** Eduardo achou estranhas e recusou duas versões, já removidas: ver a malha 3D por dentro e a pele ceder como massinha. **Aprovou o "toca aqui"** depois de ver o GIF: ele ergue a mão e bate com o cursor. Feito.
+2. **O site muda de cor com cada projeto.**
+3. **Um final:** a janela volta às mãos do boneco e a assinatura se escreve de novo.
+4. **A trajetória vestida no boneco:** um acessório por fase. Exige objetos 3D novos.
+5. **Cada projeto como um objeto 3D.** Cuidar do peso no celular.

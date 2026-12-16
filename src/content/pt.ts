@@ -42,7 +42,6 @@ export const pt = {
       { label: 'Cargo', text: 'Desenvolvedor pleno, na Vitafor' },
       { label: 'Formação', text: 'Análise e Desenvolvimento de Sistemas, Facens, 2023' },
       { label: 'Inglês', text: 'Intermediário: entendo bem, e a conversação está em evolução' },
-      { label: 'Aceito', text: 'Projetos freelance' },
     ],
     solvedTitle: 'O que eu resolvo',
     solved: [
@@ -173,7 +172,7 @@ export const pt = {
 
   contact: {
     title: 'Vamos conversar?',
-    lines: ['Aceito projetos freelance.', 'Por onde fica melhor para você?'],
+    lines: ['Por onde fica melhor para você?'],
     email: 'E-mail',
   },
 

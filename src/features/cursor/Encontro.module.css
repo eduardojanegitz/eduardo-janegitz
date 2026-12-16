@@ -2,6 +2,9 @@
   --p: 0;
   /* Altura da barra da montagem em telas pequenas. */
   --altura: 60px;
+  /* Onde ele fica ao lado da janela: no meio da faixa livre. A largura é a de `.janela`. */
+  --ele-x: calc((var(--margem) + min(70vw, 100vw - 340px) + 100vw) / 2);
+  --ele-y: 62svh;
   position: relative;
   background: var(--azul);
   /* No iPhone, segurar o dedo no boneco não abre a prévia do link que está atrás dele. */
@@ -49,6 +52,40 @@
   top: 0;
   height: 100svh;
   overflow: hidden;
+}
+/* A luz acompanha o boneco do centro da abertura até o lado da janela, e volta no fim.
+   A parte escura só entra com a janela: na abertura há texto pequeno sobre o fundo. */
+.tela::before,
+.tela::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -100vmax;
+  left: -100vmax;
+  width: 200vmax;
+  height: 200vmax;
+  background: var(--luz);
+  transform: translate(
+    calc(50vw + (var(--ele-x) - 50vw) * var(--p)),
+    calc(60svh + (var(--ele-y) - 60svh) * var(--p))
+  );
+  pointer-events: none;
+}
+.tela::after {
+  background: var(--longe);
+  opacity: var(--p);
+}
+.site[data-imersivo='true'] .fim .tela {
+  --p: 1;
+  &::before,
+  &::after {
+    transition:
+      transform 0.9s var(--assentar),
+      opacity 0.9s;
+  }
+}
+.site[data-imersivo='true'][data-saindo='true'] .fim .tela {
+  --p: 0;
 }
 /* Um trecho a mais de rolagem, em que a janela cresce até ocupar o lugar dela. */
 .site[data-imersivo='true'] .palco {
@@ -257,7 +294,7 @@
   padding: 0 18px;
   border: 2px solid currentcolor;
   border-radius: 22px;
-  background: var(--azul);
+  background: none;
   color: inherit;
   font: inherit;
   white-space: nowrap;
@@ -343,6 +380,10 @@
 /* Na tela estreita (mesma regra da cena) e no celular deitado, o boneco ou as peças
    cobririam o botão: a cena termina onde a barra começa. */
 @media (max-aspect-ratio: 4/5), (max-width: 840px) and (min-height: 500px), (max-height: 499px) {
+  .site {
+    --ele-x: 80vw;
+    --ele-y: 92svh;
+  }
   .camada {
     clip-path: inset(0 0 calc(max(0, 1 - var(--p) * 4) * var(--altura)) 0);
   }

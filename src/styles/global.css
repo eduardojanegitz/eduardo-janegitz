@@ -8,6 +8,14 @@
   /* O fundo do site e a espessura da janela: cada projeto troca os dois. */
   --fundo: var(--azul);
   --base-janela: var(--sombra);
+  /* A luz atrás do boneco: clareia perto dele e escurece longe, sobre qualquer cor de fundo. */
+  --luz: radial-gradient(
+    closest-side,
+    rgb(255 255 255 / 0.4),
+    rgb(255 255 255 / 0.19) 20%,
+    rgb(255 255 255 / 0) 44%
+  );
+  --longe: radial-gradient(closest-side, rgb(0 0 0 / 0) 40%, rgb(0 0 0 / 0.1));
   --margem: clamp(16px, 4vw, 56px);
   --assentar: cubic-bezier(0.12, 0.9, 0.2, 1);
 }

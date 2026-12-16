@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import type { Estudo } from '@/content/estudo';
 import { CurtainLink } from '@/motion/RouteCurtain';
+import { Turma } from './Turma';
 import styles from './EstudoDeResenha.module.css';
 
 const APP = 'https://www.deresenha.app';
@@ -47,6 +48,23 @@ export function EstudoDeResenha({ t }: { t: Estudo }) {
           ))}
         </div>
       </header>
+
+      <section className={styles.historia} aria-labelledby="historia">
+        <h2 id="historia">{t.story.title}</h2>
+        <p>{t.story.text}</p>
+        {t.story.turns.map(({ title, text }) => (
+          <div key={title}>
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </div>
+        ))}
+      </section>
+
+      <section className={styles.personagens} aria-labelledby="personagens">
+        <h2 id="personagens">{t.story.gang}</h2>
+        <Turma label={t.story.pieces} />
+        <p>{t.story.names}</p>
+      </section>
 
       <section className={styles.segredo} aria-labelledby="segredo">
         <h2 id="segredo">{t.secret.title}</h2>

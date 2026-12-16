@@ -1,4 +1,7 @@
-/** Textos do estudo do DeResenha. Fatos conferidos no repositório e no site em 14/12/2026. */
+/**
+ * Textos do estudo do DeResenha. Fatos conferidos no repositório e no site em 14/12/2026.
+ * A história vem das respostas de Eduardo, em 16/12/2026.
+ */
 const pt = {
   lang: 'pt-BR',
   other: { href: '/en/projects/deresenha', lang: 'en', name: 'English' },
@@ -10,6 +13,24 @@ const pt = {
     'deresenha-jogos': 'Lista de jogos, com 33 jogos prontos',
     'deresenha-inicio': 'Início do DeResenha: escolher um jogo ou entrar numa sala',
     'deresenha-sala': 'Entrar numa sala com um código de quatro letras',
+  },
+  story: {
+    title: 'Começou com os amigos',
+    text: 'A ideia veio de juntar os jogos que eu fazia com os meus amigos. Eu queria tudo num lugar só, dinâmico e divertido.',
+    turns: [
+      {
+        title: 'De 19 para 33 jogos',
+        text: 'Alguns jogos que testamos precisaram de ajustes, e as salas melhoraram. Depois entraram mais jogos virais, sempre atrás do mesmo dinamismo.',
+      },
+      {
+        title: 'O mais difícil foi o visual',
+        text: 'Foi difícil achar uma identidade marcante e bonita, que passasse o dinamismo que eu queria.',
+      },
+    ],
+    gang: 'Cada forma, uma personalidade',
+    names:
+      'Eu queria personagens, como os do Perguntados. Os nomes vieram das formas, e as personalidades eu inventei.',
+    pieces: 'Os seis personagens do DeResenha',
   },
   secret: {
     title: 'Cada celular guarda um segredo',
@@ -53,6 +74,24 @@ const en: Estudo = {
     'deresenha-jogos': 'Game list in Portuguese, with 33 games ready to play',
     'deresenha-inicio': 'DeResenha home screen: pick a game or join a room',
     'deresenha-sala': 'Joining a room with a four-letter code',
+  },
+  story: {
+    title: 'It started with friends',
+    text: 'The idea was to bring together the games I used to put on with my friends. I wanted them all in one place, lively and fun.',
+    turns: [
+      {
+        title: 'From 19 to 33 games',
+        text: 'Some of the games we tested needed adjusting, and the rooms got better. Then came more viral games, always chasing the same energy.',
+      },
+      {
+        title: 'The look was the hard part',
+        text: 'It was hard to find an identity that was striking and beautiful, with the energy I wanted to convey.',
+      },
+    ],
+    gang: 'Every shape has a personality',
+    names:
+      'I wanted characters, like the ones in Trivia Crack. The names came from their shapes, and I made up the personalities.',
+    pieces: 'The six DeResenha characters, with their Portuguese names',
   },
   secret: {
     title: 'Every phone keeps a secret',

@@ -34,7 +34,6 @@ export const en: Textos = {
         label: 'English',
         text: 'Intermediate: I understand it well, and my speaking is improving',
       },
-      { label: 'Open to', text: 'Freelance projects' },
     ],
     solvedTitle: 'What I solve',
     solved: [
@@ -163,7 +162,7 @@ export const en: Textos = {
 
   contact: {
     title: 'Shall we talk?',
-    lines: ['I take on freelance projects.', 'Where would you like to reach me?'],
+    lines: ['Where would you like to reach me?'],
     email: 'Email',
   },
 

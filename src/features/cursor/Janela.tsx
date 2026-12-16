@@ -54,6 +54,7 @@ export function Janela({ t, current, onReact }: Props) {
   return (
     <div className={styles.janela} id="janela" data-janela>
       <div className={styles.moldura} data-moldura>
+        <div className={styles.luz} aria-hidden="true" />
         <nav aria-label={t.nav.label}>
           {nav.map(([id, label]) => (
             <a key={id} href={`#${id}`} aria-current={current === id ? 'true' : undefined}>

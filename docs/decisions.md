@@ -260,3 +260,17 @@ Eduardo apontou atraso e travamento quando o cursor toca as peças, e que quem r
 3. **Um final:** a janela volta às mãos do boneco e a assinatura se escreve de novo. Entre a janela nas mãos e um "toca aqui" de despedida, **Eduardo escolheu a janela nas mãos**, com os três contatos e o botão "Voltar ao começo". Feito e aprovado em 16/12/2026, com as mãos apertando os lados da janela.
 4. **A trajetória vestida no boneco:** caixa na expedição, headset no suporte e notebook no desenvolvimento. Entre um objeto por vez e os objetos se acumulando, **Eduardo escolheu um por vez**. A caixa não tem nome nem marca. Eduardo pediu degraus com a mesma subida e um ritmo melhor: ficou um giro da roda por degrau. Feito e aprovado em 16/12/2026.
 5. **Cada projeto como objeto 3D:** entre segurar o objeto nas mãos e mostrá-lo no alto, com a seta na mão do boneco, **Eduardo escolheu no alto** e pediu os seis personagens do DeResenha (Bolota, Tijolo, Pino, Meia-Lua, Cápsula e Estrela). Os gorros de Natal da imagem enviada ficaram de fora. Meluno tem o passarinho, Duossie as lupas, Pediste a comanda e Estudos um avião de papel. Feito e aprovado em 16/12/2026.
+
+### Próximas ideias (16/12/2026)
+
+**Decidido por Eduardo:** o site não diz mais que ele aceita freelance. Saiu do Sobre e do Contato, nos dois idiomas.
+
+**Aprovado por Eduardo:** fazer as cinco, nesta ordem, e ver antes como ficaria um fundo em gradiente.
+
+1. **A história dos projetos:** o porquê de cada um, com as palavras dele. A do DeResenha foi escrita com as respostas dele e aprovada em 16/12/2026: os jogos que ele fazia com os amigos, de 19 para 33 jogos, a dificuldade de achar a identidade visual e os personagens, inspirados no Perguntados, com nomes tirados das formas.
+2. **Brincar com os objetos dos projetos:** cada um responde ao clique.
+3. **Uma passagem entre a página inicial e o estudo**, com a turma do DeResenha indo junto.
+4. **O site perceber a hora.**
+5. **Sons curtos, desligados por padrão.**
+
+**Fundo em gradiente:** entre luz atrás do boneco, duas cores por projeto e ondas, **Eduardo escolheu a luz**. Feito e aprovado em 16/12/2026.

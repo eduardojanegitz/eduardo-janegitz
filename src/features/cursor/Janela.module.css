@@ -39,6 +39,35 @@
   transition: box-shadow var(--troca);
   pointer-events: none;
 }
+/* A luz atrás do boneco, por cima do fundo e com um buraco do tamanho da janela: o miolo da
+   borda é o buraco, com os mesmos cantos. */
+.luz {
+  --lado: calc(100vw - var(--esquerda) - var(--largura));
+  --pe: calc(100lvh - var(--topo) - var(--altura) - var(--espessura));
+  position: absolute;
+  top: calc((var(--topo) + var(--barra)) * -1);
+  left: calc((var(--esquerda) + var(--borda)) * -1);
+  width: 100vw;
+  height: 100lvh;
+  border: solid transparent;
+  border-width: var(--topo) var(--lado) var(--pe) var(--esquerda);
+  border-radius: calc(var(--esquerda) + var(--canto)) calc(var(--lado) + var(--canto))
+    calc(var(--lado) + var(--canto)) calc(var(--esquerda) + var(--canto)) /
+    calc(var(--topo) + var(--canto)) calc(var(--topo) + var(--canto)) calc(var(--pe) + var(--canto))
+    calc(var(--pe) + var(--canto));
+  mask:
+    linear-gradient(#000 0 0) padding-box exclude,
+    linear-gradient(#000 0 0) no-clip;
+}
+.luz::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--ele-y) - var(--topo) - 100vmax);
+  left: calc(var(--ele-x) - var(--esquerda) - 100vmax);
+  width: 200vmax;
+  height: 200vmax;
+  background: var(--luz), var(--longe);
+}
 /* A espessura da janela. Separada da sombra enorme, que custa caro para redesenhar. */
 .moldura::after {
   content: '';

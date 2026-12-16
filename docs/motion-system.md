@@ -97,6 +97,14 @@ Em "Um degrau por vez", o degrau da vez fica azul e o boneco recebe o objeto da 
 - A espera aumenta a página quando a cena entra. `change`, em `Encontro.tsx`, mantém na tela a parte em que a pessoa está, para os links diretos (`#projetos`) não pararem antes.
 - No modo calmo e sem a cena, a escada fica como era: sem espera e com "Hoje" em azul.
 
+## A luz atrás do boneco (aprovada em 16/12/2026)
+
+- São duas camadas, uma clara e uma escura (`--luz` e `--longe`, em `global.css`), por cima da cor lisa. Por isso servem a qualquer cor de projeto, e a troca de cor não mudou.
+- A luz segue o boneco: na rolagem da abertura, com `--p`; no fim, com uma transição de 0,9 s. Só `transform` e `opacity` mudam.
+- Dentro do site, a camada fica na moldura, com um buraco do tamanho da janela (`.luz`, em `Janela.module.css`).
+- Na abertura e no fim não há escuro, para o texto pequeno continuar legível.
+- `--ele-x`, em `Encontro.module.css`, repete a largura de `.janela`: mudou uma, mude a outra.
+
 ## Os objetos dos projetos (aprovados em 16/12/2026)
 
 - Cada projeto traz o seu objeto quando chega à janela (`Produtos.ts`, feito em código): ele cai do alto e para acima do boneco, no meio da faixa livre. Em tela estreita, sobe por baixo e fica ao lado dele.

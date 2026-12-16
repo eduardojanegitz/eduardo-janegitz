@@ -8,7 +8,7 @@ Responda em português do Brasil. Leia `docs/decisions.md` antes de mudar algo c
 - Não publique nem substitua o portfólio atual sem autorização explícita.
 - Não invente experiências, números, clientes ou tecnologias. Texto sem fonte fica marcado como pendente.
 - Não publique o telefone do currículo sem perguntar. E-mail, LinkedIn e GitHub foram autorizados em 14/12/2026.
-- O site não diz que Eduardo procura vagas nem cita sistemas internos da Vitafor (decisão de 14/12/2026).
+- O site não diz que Eduardo procura vagas (14/12/2026) nem que aceita freelance (16/12/2026), e não cita sistemas internos da Vitafor (14/12/2026).
 - Nenhum material do site do Lando Norris ou de The Last of Us.
 
 ## Código

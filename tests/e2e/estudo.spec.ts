@@ -50,3 +50,16 @@ for (const old of ['/cursor', '/personagem', '/nova']) {
     await expect(page).toHaveURL('/');
   });
 }
+
+test('o estudo conta a história e mostra os seis personagens, nos dois idiomas', async ({
+  page,
+}) => {
+  for (const [url, story, gang] of [
+    ['/projetos/deresenha', 'Começou com os amigos', 'Os seis personagens do DeResenha'],
+    ['/en/projects/deresenha', 'It started with friends', /The six DeResenha characters/],
+  ] as const) {
+    await page.goto(url);
+    await expect(page.getByRole('heading', { name: story })).toBeVisible();
+    await expect(page.getByRole('list', { name: gang }).getByRole('listitem')).toHaveCount(6);
+  }
+});

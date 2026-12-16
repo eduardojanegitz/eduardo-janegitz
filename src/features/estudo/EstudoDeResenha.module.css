@@ -93,6 +93,38 @@
   height: calc(100% - 7svh);
 }
 
+.historia {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9svh 5vw;
+  padding: 12svh var(--margem);
+  background: var(--creme);
+}
+.historia h2 {
+  grid-column: 1 / -1;
+  /* O ç de uma linha não encosta no pingo do i da outra. */
+  line-height: 1;
+}
+.historia > p {
+  grid-column: 2;
+}
+.historia h3 {
+  margin-bottom: 18px;
+  font-size: clamp(2rem, 4.2vw, 4.25rem);
+  line-height: 0.95;
+  text-wrap: balance;
+}
+.personagens {
+  display: grid;
+  gap: 9svh;
+  padding: 12svh var(--margem);
+  background: var(--noite);
+  color: var(--creme);
+}
+.personagens p {
+  justify-self: end;
+}
+
 .segredo {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
@@ -235,10 +267,14 @@
     border-width: 6px;
     border-radius: 26px 26px 0 0;
   }
+  .historia,
   .segredo,
   .decisoes article {
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
+  }
+  .historia > p {
+    grid-column: 1;
   }
   .fim h2 {
     font-size: min(22vw, 24svh);

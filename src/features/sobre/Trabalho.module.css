@@ -118,21 +118,40 @@
 .caminho ol {
   display: grid;
   flex: 1;
+  /* Cinco faixas iguais e a base: a altura do primeiro degrau serve a todos, e a subida é a mesma. */
+  grid-template-rows: repeat(5, minmax(16px, 1fr)) minmax(min-content, 46%);
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  align-items: end;
+  column-gap: 8px;
 }
 .caminho li {
   display: flex;
+  grid-row: calc(6 - var(--i)) / 7;
+  grid-column: calc(var(--i) + 1);
   flex-direction: column;
-  height: calc(46% + var(--i) * 10.8%);
-  min-height: min-content;
   padding: clamp(10px, 1.6cqi, 20px);
   border-radius: 18px;
   background: var(--papel);
 }
-.caminho li:last-child {
+.caminho li:last-child,
+.trilha[data-fase] li[data-aceso] {
   background: var(--azul);
+}
+/* Com o boneco em cena, o azul acompanha o degrau da vez. */
+.trilha[data-fase] li:not([data-aceso]) {
+  background: var(--papel);
+}
+.trilha li {
+  transition: background-color 0.14s ease-out;
+}
+@container (min-width: 861px) {
+  [data-imersivo='true'] .trilha {
+    /* Cinco giros da roda do mouse, um por degrau (`GAP`, em fases.ts). */
+    height: calc(var(--dentro) + 500px);
+  }
+  [data-imersivo='true'] .caminho {
+    position: sticky;
+    top: calc(var(--topo) + var(--barra));
+  }
 }
 .caminho strong {
   margin-bottom: 0.25em;
@@ -190,7 +209,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .resolvi details::details-content,
-  .resolvi summary {
+  .resolvi summary,
+  .trilha li {
     transition: none;
   }
 }
@@ -203,15 +223,18 @@
 @container (max-width: 860px) {
   .caminho ol {
     flex: none;
+    grid-template-rows: none;
     grid-template-columns: 1fr;
+    row-gap: 8px;
   }
   /* Em coluna, o degrau vira avanço para a direita. */
   .caminho li {
     display: grid;
+    grid-row: auto;
+    grid-column: auto;
     grid-template-columns: 4.2rem 1fr;
     align-items: center;
     gap: 12px;
-    height: auto;
     min-height: 4.2rem;
     margin-left: calc(var(--i) * 2.5cqi);
   }

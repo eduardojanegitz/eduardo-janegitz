@@ -1,13 +1,29 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+} from 'react';
 import { projects } from '@/content/projects';
 import type { Textos } from '@/content/pt';
 import { detectTier } from '@/lib/capability';
-import { glideTo, glideToEdge, holdScroll, stopAt } from '@/motion/SmoothScroll';
+import {
+  glideTo,
+  glideToEdge,
+  holdScroll,
+  holdStep,
+  jumpTo,
+  stepBy,
+  stopAt,
+} from '@/motion/SmoothScroll';
 import { HOLD, LENGTH, listen } from '@/scene/boneco/abraco';
 import { signs } from '@/scene/boneco/despedida';
 import type { EncontroStage, Reacao } from '@/scene/boneco/EncontroStage';
+import { FASES, stepAtLine, stepWaiting, type Fase } from '@/scene/boneco/fases';
 import { READABLE } from '@/scene/boneco/passeio';
 import { Assinatura } from '@/ui/Assinatura';
 import { Contatos } from '@/ui/Contatos';
@@ -17,6 +33,8 @@ import styles from './Encontro.module.css';
 
 /** Quanto um projeto fica na tela antes de mudar a cor do site: quem rola rápido não vê piscar. */
 const SETTLE_MS = 140;
+/** O degrau acende na hora; o objeto espera só o bastante para não aparecer numa passada. */
+const DRESS_MS = 70;
 
 /** Sem a cena, o boneco é uma imagem da tela inteira, com ele no meio. */
 function onPortrait({ target, clientX, clientY }: globalThis.PointerEvent): boolean {
@@ -25,6 +43,25 @@ function onPortrait({ target, clientX, clientY }: globalThis.PointerEvent): bool
   const { left, top, width, height } = picture.getBoundingClientRect();
   const [x, y] = [(clientX - left) / width, (clientY - top) / height];
   return Math.abs(x - 0.5) < 0.3 && y > 0.25;
+}
+
+/** Onde a escada da trajetória para na tela. Em lista, como no celular, ela não para. */
+function stairsTop(track: HTMLElement | null): number | null {
+  const card = track?.firstElementChild;
+  if (!track?.offsetHeight || !(card instanceof HTMLElement)) return null;
+  if (track.offsetHeight - card.offsetHeight < 40) return null;
+  const stop = parseFloat(getComputedStyle(card).top) || 0;
+  return window.scrollY + track.getBoundingClientRect().top - stop;
+}
+
+/** Em que degrau da trajetória a pessoa está, ou -1 fora dela. */
+function stepOf(track: HTMLElement | null, inner: DOMRect): number {
+  if (!track?.offsetHeight) return -1;
+  const start = stairsTop(track);
+  if (start !== null) return stepWaiting(window.scrollY - start);
+  const tops = [...track.querySelectorAll('li')].map((li) => li.getBoundingClientRect().top);
+  const { bottom } = track.getBoundingClientRect();
+  return stepAtLine(tops, bottom, inner.top + inner.height * 0.7);
 }
 
 /**
@@ -36,6 +73,8 @@ export function Encontro({ t }: { t: Textos }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<EncontroStage | null>(null);
   const [immersive, setImmersive] = useState(false);
+  /** A parte que está na tela e a altura dela, antes de a página mudar de tamanho. */
+  const spot = useRef<{ part: Element; top: number } | null>(null);
   const [ready, setReady] = useState(false);
   const [complete, setComplete] = useState(false);
   const [inside, setInside] = useState(false);
@@ -45,12 +84,28 @@ export function Encontro({ t }: { t: Textos }) {
   const [signed, setSigned] = useState(false);
   const [visit, setVisit] = useState<'cena' | 'foto' | null>(null);
 
+  // Quem abriu um link direto para uma parte continua nela quando a cena muda a altura da página.
+  const change = useCallback((value: boolean) => {
+    const parts = [...(root.current?.querySelectorAll('[data-parte]') ?? [])];
+    const part = parts.find((item) => item.getBoundingClientRect().bottom > innerHeight * 0.5);
+    const top = part?.getBoundingClientRect().top ?? 0;
+    // Na abertura não há o que manter: a janela ainda nem chegou à tela.
+    spot.current = part && top < innerHeight * 0.5 ? { part, top } : null;
+    setImmersive(value);
+  }, []);
+  useLayoutEffect(() => {
+    const before = spot.current;
+    spot.current = null;
+    const moved = before ? before.part.getBoundingClientRect().top - before.top : 0;
+    if (Math.abs(moved) > 1) jumpTo(window.scrollY + moved);
+  }, [immersive]);
+
   useEffect(() => {
     const surface = canvas.current;
     if (!surface || detectTier() !== 'completo') return;
     let cancelled = false;
     // A altura da página é decidida logo, para a rolagem não pular quando a cena chegar.
-    const frame = requestAnimationFrame(() => setImmersive(true));
+    const frame = requestAnimationFrame(() => change(true));
     void (async () => {
       try {
         const scene = await import('@/scene/boneco/EncontroStage');
@@ -68,7 +123,7 @@ export function Encontro({ t }: { t: Textos }) {
         // Sem a cena, a página continua inteira em HTML.
         stage.current?.dispose();
         stage.current = null;
-        setImmersive(false);
+        change(false);
       }
     })();
     return () => {
@@ -77,7 +132,7 @@ export function Encontro({ t }: { t: Textos }) {
       stage.current?.dispose();
       stage.current = null;
     };
-  }, []);
+  }, [change]);
 
   // Rolagem: quanto da abertura já passou e em que parte da janela a pessoa está.
   useEffect(() => {
@@ -96,6 +151,11 @@ export function Encontro({ t }: { t: Textos }) {
     const works = [...element.querySelectorAll<HTMLElement>('[data-projeto]')];
     let settling = 0;
     let passing = '';
+    let dressing = 0;
+    let step = -1;
+    /** O degrau apontado pelo mouse, e o objeto que o boneco tem. */
+    let aimed = -1;
+    let worn: Fase | null = null;
     let entered = window.scrollY >= start() * 0.995;
     const stops = () =>
       [...element.querySelectorAll<HTMLElement>('[data-toque]')]
@@ -104,6 +164,33 @@ export function Encontro({ t }: { t: Textos }) {
           const { left, top, width, height } = piece.getBoundingClientRect();
           return { x: left + width * 0.6, y: top + height * 0.42 };
         });
+    const light = (now: number) => {
+      const track = element.querySelector<HTMLElement>('[data-trilha]');
+      track?.toggleAttribute('data-fase', now >= 0);
+      track?.querySelectorAll('li').forEach((li, i) => li.toggleAttribute('data-aceso', i === now));
+      const fase = FASES[now] ?? null;
+      if (fase === worn) return;
+      worn = fase;
+      if (fase) holdStep();
+      window.clearTimeout(dressing);
+      dressing = window.setTimeout(() => stage.current?.dress(fase), DRESS_MS);
+    };
+    const stairs = () => stairsTop(element.querySelector<HTMLElement>('[data-trilha]'));
+    // O mouse ou o dedo num degrau também o acende. Parado, ele não disputa com a rolagem.
+    let spot = '';
+    const point = (event: globalThis.PointerEvent | MouseEvent) => {
+      const here = `${event.clientX},${event.clientY}`;
+      if (event.type === 'pointermove') {
+        if (here === spot || (event as globalThis.PointerEvent).pointerType !== 'mouse') return;
+        spot = here;
+      }
+      if (step < 0) return;
+      const li = (event.target as Element).closest?.('[data-trilha] li');
+      const pointed = li ? [...li.parentElement!.children].indexOf(li) : -1;
+      if (pointed === aimed) return;
+      aimed = pointed;
+      light(pointed < 0 ? step : pointed);
+    };
     const update = () => {
       const height = window.innerHeight;
       const progress = immersive ? Math.min(1, Math.max(0, window.scrollY / start())) : 1;
@@ -129,7 +216,14 @@ export function Encontro({ t }: { t: Textos }) {
         window.clearTimeout(settling);
         settling = window.setTimeout(() => setProject(slug), SETTLE_MS);
       }
-      const { left, width, height: tall } = frame.getBoundingClientRect();
+      const track = element.querySelector<HTMLElement>('[data-trilha]');
+      const bounds = frame.getBoundingClientRect();
+      const now = immersive && part === 'sobre' ? stepOf(track, bounds) : -1;
+      if (now !== step) {
+        aimed = -1;
+        light((step = now));
+      }
+      const { left, width, height: tall } = bounds;
       const top = parseFloat(getComputedStyle(frame).top) || 0;
       // A primeira peça, no lugar em que ela vai estar quando a janela chegar.
       const first = { x: left + width * 0.585, y: top + tall * 0.282 };
@@ -147,13 +241,26 @@ export function Encontro({ t }: { t: Textos }) {
       entered = within;
     };
     update();
-    if (immersive) stopAt(start);
+    if (immersive) {
+      stopAt(start);
+      stepBy(stairs);
+      page.addEventListener('pointermove', point, { passive: true });
+      page.addEventListener('click', point);
+    }
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
+    // Trocar entre Trabalho e Fora dele muda a página sem rolar.
+    const resized = new ResizeObserver(update);
+    resized.observe(page);
     return () => {
       stopAt(null);
+      stepBy(null);
+      page.removeEventListener('pointermove', point);
+      page.removeEventListener('click', point);
       window.clearTimeout(timer);
       window.clearTimeout(settling);
+      window.clearTimeout(dressing);
+      resized.disconnect();
       html.removeAttribute('data-chegada');
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);

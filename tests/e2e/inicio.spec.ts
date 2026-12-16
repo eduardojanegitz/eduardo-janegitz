@@ -113,6 +113,102 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   });
 }
 
+test('na trajetória, os degraus acendem em ordem com a rolagem', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Encaixar peça' })).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.evaluate(() => window.scrollTo(0, window.innerHeight));
+  await page.waitForTimeout(1500);
+  const track = page.locator('[data-trilha]');
+  const seen: string[] = [];
+  for (let k = 0; k <= 1.2; k += 0.08) {
+    await track.evaluate((element, k) => {
+      const { top, height } = element.getBoundingClientRect();
+      const path = window.scrollY + top - window.innerHeight * 0.4;
+      window.scrollTo({ top: path + height * k, behavior: 'instant' });
+    }, k);
+    await page.waitForTimeout(260);
+    const lit = track.locator('li[data-aceso] strong');
+    const year = (await lit.count()) ? await lit.innerText() : '';
+    if (year && year !== seen.at(-1)) seen.push(year);
+  }
+  const order = ['2019', '2020', '2021', '2022', '2023', 'Hoje'];
+  expect(seen).toEqual(order.filter((year) => seen.includes(year)));
+  for (const year of ['2019', '2022', '2023']) expect(seen).toContain(year);
+  await expect(track).not.toHaveAttribute('data-fase');
+});
+
+test('um impulso forte da roda passa por todos os degraus, e o mouse também os acende', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'no celular os degraus são uma lista');
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Encaixar peça' })).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.evaluate(() => window.scrollTo(0, window.innerHeight));
+  await page.waitForTimeout(2000);
+  const track = page.locator('[data-trilha]');
+  await track.evaluate((element) => {
+    const { top, height } = element.getBoundingClientRect();
+    const card = element.firstElementChild as HTMLElement;
+    // Cinco giros de 100 px: `GAP`, em fases.ts.
+    if (height - card.offsetHeight !== 500) throw new Error('a espera não tem cinco giros');
+    window.scrollTo({ top: window.scrollY + top - 68, behavior: 'instant' });
+    const seen: string[] = [];
+    new MutationObserver(() => {
+      const year = element.querySelector('li[data-aceso] strong')?.textContent;
+      if (year && year !== seen.at(-1)) seen.push(year);
+      document.documentElement.dataset.visto = seen.join(' ');
+    }).observe(element, { subtree: true, attributes: true, attributeFilter: ['data-aceso'] });
+  });
+  const lit = track.locator('li[data-aceso] strong');
+  await expect(lit).toHaveText('2019');
+  const fourth = (await track.locator('li').nth(3).boundingBox())!;
+  await page.mouse.move(fourth.x + 30, fourth.y + 30);
+  await expect(lit).toHaveText('2022');
+  await page.mouse.move(fourth.x, 5);
+  await expect(lit).toHaveText('2019');
+  for (let i = 0; i < 40; i++) {
+    await page.mouse.wheel(0, 100);
+    await page.waitForTimeout(40);
+  }
+  await expect(page.locator('html')).toHaveAttribute('data-visto', /2019 2020 2021 2022 2023 Hoje/);
+});
+
+test('os degraus sobem por igual, até em tela baixa', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'no celular os degraus são uma lista');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [width, height] of [
+    [1366, 650],
+    [1536, 730],
+    [1920, 1080],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const tops = await page
+      .locator('[data-trilha] li')
+      .evaluateAll((items) => items.map((item) => (item as HTMLElement).offsetTop));
+    const rises = tops.slice(1).map((top, i) => tops[i]! - top);
+    expect(Math.min(...rises)).toBeGreaterThan(15);
+    expect(Math.max(...rises) - Math.min(...rises)).toBeLessThanOrEqual(2);
+  }
+});
+
+test('em modo calmo, a escada não espera na tela', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const track = page.locator('[data-trilha]');
+  await track.scrollIntoViewIfNeeded();
+  const spare = await track.evaluate(
+    (element) => element.clientHeight - element.firstElementChild!.clientHeight,
+  );
+  expect(spare).toBeLessThan(2);
+  await expect(track).not.toHaveAttribute('data-fase');
+});
+
 test('no fim, a janela volta às mãos dele, e o botão leva ao começo', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Encaixar peça' })).toBeVisible({

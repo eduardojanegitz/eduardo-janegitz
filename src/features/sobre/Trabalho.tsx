@@ -41,16 +41,19 @@ export function Trabalho({
         </div>
       </div>
 
-      <div className={`${styles.quadro} ${styles.caminho}`}>
-        <h2>{t.pathTitle}</h2>
-        <ol>
-          {t.path.map(({ year, text }, i) => (
-            <li key={year} style={{ '--i': i } as CSSProperties}>
-              <strong>{year}</strong>
-              <p>{text}</p>
-            </li>
-          ))}
-        </ol>
+      {/* A trilha é mais alta que o quadro: ele espera na tela enquanto os degraus acendem. */}
+      <div className={styles.trilha} data-trilha>
+        <div className={`${styles.quadro} ${styles.caminho}`}>
+          <h2>{t.pathTitle}</h2>
+          <ol>
+            {t.path.map(({ year, text }, i) => (
+              <li key={year} style={{ '--i': i } as CSSProperties}>
+                <strong>{year}</strong>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
 
       <div className={`${styles.quadro} ${styles.uso}`}>

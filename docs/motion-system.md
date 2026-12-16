@@ -81,3 +81,18 @@ Depois do contato, a última página da janela mostra as peças lisas, iguais à
 - As mãos apertam os lados da janela, com o polegar por cima da borda (`carry`, em `EncontroStage.ts`). Com as palmas para a frente, ela parecia colada nele.
 - Se a visita chegar no fim, ele larga a janela para o abraço e a pega de volta.
 - No modo calmo e sem a cena, o fim é uma imagem (`fim.webp` e `fim-celular.webp`), feita por `scripts/retrato-boneco.mjs <endereço> fim`.
+
+## A trajetória no boneco (aprovada em 16/12/2026)
+
+Em "Um degrau por vez", o degrau da vez fica azul e o boneco recebe o objeto da fase: caixa (2019 a 2021), headset (2022) e notebook (2023 e hoje). Um objeto só chega quando o anterior já está saindo.
+
+- `fases.ts` tem as regras, com testes: qual objeto acompanha cada degrau, quanto cada degrau dura e a mola da chegada. Mudou a lista `about.path`, mude `FASES`.
+- Com a janela larga, a escada espera na tela por cinco giros da roda: **um giro, um degrau** (`GAP`, em `fases.ts`, e a altura de `.trilha`, que precisam ser iguais). Em coluna ela não espera: acende o degrau que chegou à linha de leitura.
+- O degrau acende com 40% do giro andado, sem espera. Um impulso forte não pula degraus, e cada objeto fica um tempo mínimo em cena (`stride`, chamado pela roda em `SmoothScroll.tsx`).
+- Passar o mouse ou tocar num degrau também o acende. Quem agiu por último, a rolagem ou o ponteiro, é quem manda.
+- Os degraus sobem por igual: o primeiro tem o texto mais longo, e a altura dele é a base de todos.
+- Em tela estreita só a cabeça dele aparece. A caixa e o notebook ficam ao lado, com a seta em cima.
+- Os objetos são feitos em código (`Trajetoria.ts`), e o logo da tampa vem de `src/ui/marca.ts`.
+- Na visita ele larga o objeto e o pega de volta depois. Com um objeto em cena, ele não oferece a mão.
+- A espera aumenta a página quando a cena entra. `change`, em `Encontro.tsx`, mantém na tela a parte em que a pessoa está, para os links diretos (`#projetos`) não pararem antes.
+- No modo calmo e sem a cena, a escada fica como era: sem espera e com "Hoje" em azul.

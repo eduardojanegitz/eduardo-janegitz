@@ -1,4 +1,5 @@
 import {
+  type Object3D,
   Bone,
   BufferAttribute,
   Group,
@@ -120,6 +121,19 @@ export class Boneco {
     this.skeleton = new Skeleton(bones);
     mesh.bind(this.skeleton);
     this.group.add(mesh);
+  }
+
+  /** Prende objetos ao corpo, nas medidas do corpo. */
+  carry(...objects: Object3D[]): void {
+    this.root.add(...objects);
+  }
+
+  /** Prende um objeto à cabeça, nas mesmas medidas. */
+  wear(object: Object3D): void {
+    const fit = new Group();
+    fit.position.set(-NECK[0], -NECK[1], -NECK[2]);
+    fit.add(object);
+    this.head.add(fit);
   }
 
   /** Um ponto do corpo dele, na cena. */

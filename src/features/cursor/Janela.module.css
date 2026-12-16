@@ -119,7 +119,8 @@
 .conteudo [id] {
   scroll-margin-top: calc(var(--topo) + var(--barra));
 }
-.conteudo h2 {
+/* `:where` pesa menos: cada parte muda o título dela sem depender da ordem dos arquivos. */
+.conteudo :where(h2) {
   font-family: var(--font-texto), sans-serif;
   font-size: min(11cqi, 17svh);
   font-weight: 820;
@@ -448,5 +449,15 @@
   .moldura nav a {
     padding: 0 8px;
     font-size: 0.9375rem;
+  }
+}
+/* Em telefones estreitos, o menu encostava nas bolinhas da janela. */
+@media (max-width: 375px) {
+  .moldura nav a {
+    padding: 0 5px;
+  }
+  .moldura nav .idioma {
+    margin-right: 4px;
+    padding: 0 9px;
   }
 }

@@ -18,6 +18,17 @@ test('o botão troca de idioma e mantém a parte em que a pessoa está', async (
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
 });
 
+test('um link direto para uma parte continua nela depois que a cena entra', async ({ page }) => {
+  for (const part of ['projetos', 'contato']) {
+    await page.goto(`/?parte=${part}#${part}`);
+    await expect(page.locator('[data-pronto="true"]').first()).toBeAttached({ timeout: 20_000 });
+    const top = await page
+      .locator(`#${part}`)
+      .evaluate((element) => element.getBoundingClientRect().top);
+    expect(Math.abs(top)).toBeLessThan(120);
+  }
+});
+
 test('a abertura também oferece o outro idioma', async ({ page }) => {
   await page.goto('/');
   await page

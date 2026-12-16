@@ -21,7 +21,8 @@ import { isCompact, lookAt, reachFor, type Point } from './encontro';
 import { next, raised, recoil, rest, teasing, type Onde } from './palma';
 import { awaits, strideAt } from './passeio';
 import type { Visita } from './Visita';
-import { Montagem, type Area } from './montagem';
+import { farewell } from './despedida';
+import { Montagem, type Area, type Hold } from './montagem';
 
 const FOV = 22;
 const SCALE = 2.25;
@@ -83,6 +84,10 @@ export class EncontroStage {
   private disposed = false;
   /** 0 na abertura, 1 quando a janela virou o site. */
   private progress = 0;
+  /** A despedida: 0 na última página da janela, 1 com ela nas mãos do boneco. */
+  private ending = 0;
+  /** 1 com a janela nas mãos; a visita a faz largar. */
+  private grip = 1;
   private box: Box | null = null;
   /** A janela está chegando: o cursor vai na frente e espera sobre a primeira peça. */
   private first: Point | null = null;
@@ -162,7 +167,7 @@ export class EncontroStage {
   }
 
   /** A rolagem: avanço da abertura, lugar da janela em HTML e parte em que se está. */
-  travel(progress: number, box: Box, part: string, first: Point | null): void {
+  travel(progress: number, box: Box, part: string, first: Point | null, ending = 0): void {
     if (part !== this.part) {
       // Ao chegar no contato ele acena; nas outras partes, concorda com a cabeça.
       if (part === 'contato') this.greeting = performance.now();
@@ -171,7 +176,9 @@ export class EncontroStage {
     // Quem já foi para outra parte não espera o passeio terminar.
     if (part !== 'inicio') this.tour = null;
     this.first = awaits(this.progress, progress, this.first !== null) ? first : null;
-    Object.assign(this, { progress, box, part });
+    // Chegou ao fim com a janela na mão: ele ri uma vez.
+    if (ending > 0.9 && this.ending <= 0.9) this.joy = 2.2;
+    Object.assign(this, { progress, box, part, ending });
     this.wake(900);
   }
 
@@ -461,6 +468,22 @@ export class EncontroStage {
     boneco.group.position.set(rosto.x, rosto.y - 0.435 * scale, 0);
   }
 
+  /** O lugar dele na despedida: no centro, menor, com espaço para a janela e os botões. */
+  private finale(): { x: number; y: number; size: number } {
+    const { compact, opening, canvas } = this;
+    if (!compact) return { x: 0, y: opening.y + 0.14, size: SCALE * 0.74 };
+    // No celular ele aparece inteiro, e os sapatos ficam acima dos botões (cerca de 130 px).
+    const y = opening.y + 0.26;
+    const floor = this.project({ x: 0, y: -1 + 260 / canvas.clientHeight }, 0).y;
+    return { x: 0, y, size: Math.min(SCALE * 0.67, (y - floor) / 1.36) };
+  }
+
+  /** A janela pequena, na frente do peito dele. */
+  private chest(): Hold {
+    const { x, y, size } = this.finale();
+    return { at: [x, y - 0.69 * size, 0.5 * size], scale: 0.26 * size };
+  }
+
   /** Ponto da cena sob um pixel da tela, no plano do cursor. */
   private pixel({ x, y }: Point): Vector3 {
     const { clientWidth, clientHeight } = this.canvas;
@@ -498,7 +521,8 @@ export class EncontroStage {
     const busy = this.guest || this.tour || this.first || this.pieces.holding || this.cheer > 0.1;
     // No celular, dentro da janela, a mão ficaria fora da tela.
     const hidden = this.compact && progress > 0.5;
-    if (!settled || busy || hidden || now - this.greeting < 2800) return 'ocupado';
+    if (!settled || busy || hidden || this.ending > 0 || now - this.greeting < 2800)
+      return 'ocupado';
     if (!pointer) return 'solto';
     const palm = boneco.palm();
     const size = boneco.group.scale.x;
@@ -531,6 +555,13 @@ export class EncontroStage {
     return this.burst.update(seconds) || raised(this.five) || now - this.slapped < 900;
   }
 
+  /** As mãos apertam a janela pelos lados, com o polegar por cima da borda. */
+  private carry({ at: [x, y, z], scale }: Hold, hug: number): Hugging {
+    const side = (way: number) => new Vector3(x + way * 1.14 * scale, y - 0.25 * scale, z);
+    const hands: [Vector3, Vector3] = [side(-1), side(1)];
+    return { turn: 0, roll: 0.05 * hug, hug, hands, grip: 0.8, shut: 0, blush: 0 };
+  }
+
   private draw(seconds: number): boolean {
     const { boneco, at, tilt } = this;
     if (!boneco) return false;
@@ -538,6 +569,16 @@ export class EncontroStage {
     const aside = smooth(0.3, 0.95, this.progress);
     this.placeBoneco(boneco, aside);
     const docked = this.progress > 0.3;
+    const { ending, rosto } = this;
+    const { walk, window: shrunk, arms, proud } = farewell(ending);
+    if (ending > 0) {
+      const { x, y, size } = this.finale();
+      const full = boneco.group.scale.x + (size - boneco.group.scale.x) * walk;
+      rosto.x += (x - rosto.x) * walk;
+      rosto.y += (y - rosto.y) * walk;
+      boneco.group.scale.setScalar(full);
+      boneco.group.position.set(rosto.x, rosto.y - 0.435 * full, 0);
+    }
     const home = this.compact ? { x: 0.62, y: -0.55 } : { x: 1.02, y: -0.3 };
     // Sem ponteiro, a seta sobe para não ficar na frente da mão erguida.
     if (raised(this.five))
@@ -546,7 +587,16 @@ export class EncontroStage {
     const dock = this.compact
       ? { x: this.rosto.x - 1.12, y: this.rosto.y + 0.3 }
       : { x: this.rosto.x - 0.2, y: this.rosto.y + 1.75 };
+    if (ending > 0) {
+      const { x, y, size } = this.finale();
+      dock.x += (x + (this.compact ? 0.4 : 0.62) * size - dock.x) * walk;
+      dock.y += (y - 0.2 * size - dock.y) * walk;
+    }
     const visit = this.host(now, seconds);
+    // Com a visita em cena ele solta a janela para o abraço, e depois ela volta.
+    const hold = ending > 0 ? this.chest() : null;
+    this.grip = approach(this.grip, visit ? 0 : 1, 6, seconds);
+    if (hold) hold.scale *= Math.max(0.001, this.grip);
     // O cursor sobe para não ficar na frente dos dois.
     if (visit && this.compact) Object.assign(dock, { x: this.rosto.x, y: this.rosto.y + 1.5 });
     const leading = docked ? null : this.pointer;
@@ -581,11 +631,17 @@ export class EncontroStage {
     const nod = smooth(0.1, 0.5, this.nod);
     const area = this.area();
     const focus =
-      !docked || stroll ? middle : this.pointer ? this.project(this.pointer) : (area ?? middle);
+      !docked || stroll
+        ? middle
+        : this.pointer
+          ? this.project(this.pointer)
+          : ending > 0.4
+            ? this.rosto
+            : (area ?? middle);
     const gaze = lookAt(focus, this.rosto);
     if (visit) this.meet(visit, gaze);
     const reach = docked
-      ? ([this.compact ? 0 : 0.75, 0] as [number, number])
+      ? ([this.compact ? 0 : 0.75 * (1 - walk), 0] as [number, number])
       : reachFor(middle, { x: 0, y: this.rosto.y - 1 });
     // Com uma peça na mão de quem visita, ele mostra onde ela vai.
     if (this.pieces.holding) reach[0] = 1;
@@ -595,9 +651,11 @@ export class EncontroStage {
         pitch: gaze.pitch * (1 - hello) * (1 - cheer),
         // No susto a boca abre num "oh" em vez de sorrir.
         smile:
-          (1 - startled) * Math.max(0.35, near, hello, laugh, nod, smooth(0.04, 0.4, this.groove)),
+          (1 - startled) *
+          Math.max(0.35, near, proud, hello, laugh, nod, smooth(0.04, 0.4, this.groove)),
         talk: Math.max(hello * Math.max(0, Math.sin(since * 13)) * 0.6, startled * 0.55),
         laugh: visit ? visit.moment.joy * 0.6 : laugh,
+        grin: visit ? 0 : proud * 0.6,
         groove: smooth(0.04, 0.6, this.groove),
         surprise: Math.max(startled, hello * 0.4, visit?.moment.surprise ?? 0),
         wave: visit ? visit.moment.wave.him : hello,
@@ -608,7 +666,7 @@ export class EncontroStage {
         reach: laugh > 0.1 ? [0, 0] : reach,
       },
       seconds,
-      visit?.pose,
+      visit?.pose ?? (hold && arms > 0 ? this.carry(hold, arms * this.grip) : undefined),
     );
     // Na batida ele é jogado para o lado, e a mão aparece inteira.
     const thrown = docked ? 0 : recoil((now - this.slapped) / 1000);
@@ -633,12 +691,13 @@ export class EncontroStage {
       leading && this.find(leading),
       leading && middle,
       this.compact,
-      this.progress,
+      ending > 0 ? shrunk : this.progress,
       area,
       seconds,
+      hold,
     );
     // A janela em HTML assume o lugar da 3D no mesmo retângulo.
-    this.pieces.group.visible = this.progress < 0.995;
+    this.pieces.group.visible = this.progress < 0.995 || ending > 0.005;
     this.renderer.render(this.scene, this.camera);
     const travelling = Math.hypot(at.x - goal.x, at.y - goal.y) > 0.004;
     return (
@@ -646,6 +705,7 @@ export class EncontroStage {
       shifting ||
       travelling ||
       clapping ||
+      this.grip < 0.998 ||
       this.tour !== null ||
       visit !== null ||
       since < 2.8 ||

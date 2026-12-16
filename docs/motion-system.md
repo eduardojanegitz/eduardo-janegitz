@@ -64,10 +64,20 @@ O cursor fica perto e o boneco ergue a mão. Se a pessoa demora, ele balança a 
 - Ele não oferece com uma peça na mão, durante o aceno, o passeio do cursor, a visita ou a rolagem, nem dentro da janela no celular, onde a mão ficaria fora da tela.
 - No modo calmo não há cena, então também não há gesto.
 
-## A cor de cada projeto (16/12/2026, aguarda avaliação)
+## A cor de cada projeto (aprovado em 16/12/2026)
 
 Quando um projeto ocupa o meio da janela por 140 ms, o fundo do site passa para a cor dele em meio segundo, e o boneco reage uma vez: ri no DeResenha, faz que sim no Meluno, se surpreende no Duossie e balança no Pediste. A espera evita que a cor pisque para quem rola rápido.
 
 - As cores e os gestos ficam em `content/projects.ts` (`around` e `reaction`). `Encontro.tsx` troca `--fundo` e `--base-janela` no `html` e a cor da barra do navegador.
 - A transição fica nos elementos que pintam o fundo, não na variável, para a página inteira não ser recalculada a cada quadro.
 - No modo calmo a cor troca sem transição.
+
+## O final (aprovado em 16/12/2026)
+
+Depois do contato, a última página da janela mostra as peças lisas, iguais às da cena. No fim dela a janela 3D assume o lugar, encolhe com a rolagem até as mãos do boneco, que volta ao centro, e a assinatura se escreve de novo. É a abertura ao contrário.
+
+- `despedida.ts` tem as regras (`farewell`, `signs`), com testes. `Montagem.update` recebe em `hold` o lugar das mãos.
+- A janela em HTML fica transparente, não escondida, para o teclado ainda alcançar os links dela. Focar um botão do fim rola até ele.
+- As mãos apertam os lados da janela, com o polegar por cima da borda (`carry`, em `EncontroStage.ts`). Com as palmas para a frente, ela parecia colada nele.
+- Se a visita chegar no fim, ele larga a janela para o abraço e a pega de volta.
+- No modo calmo e sem a cena, o fim é uma imagem (`fim.webp` e `fim-celular.webp`), feita por `scripts/retrato-boneco.mjs <endereço> fim`.

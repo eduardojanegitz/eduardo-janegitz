@@ -4,11 +4,11 @@ import { useRef, type CSSProperties } from 'react';
 import Image from 'next/image';
 import type { Textos } from '@/content/pt';
 import { projects, studies } from '@/content/projects';
-import { site } from '@/content/site';
 import { Sobre } from '@/features/sobre/Sobre';
 import { CurtainLink } from '@/motion/RouteCurtain';
 import type { Reacao } from '@/scene/boneco/EncontroStage';
 import { tapAt } from '@/scene/boneco/passeio';
+import { Contatos } from '@/ui/Contatos';
 import styles from './Janela.module.css';
 
 interface Props {
@@ -49,11 +49,6 @@ export function Janela({ t, current, onReact }: Props) {
     ['sobre', t.nav.about],
     ['projetos', t.nav.projects],
     ['contato', t.nav.contact],
-  ] as const;
-  const contacts = [
-    ['LinkedIn', site.linkedin],
-    ['GitHub', site.github],
-    [t.contact.email, site.email],
   ] as const;
 
   return (
@@ -194,19 +189,18 @@ export function Janela({ t, current, onReact }: Props) {
               <p key={line}>{line}</p>
             ))}
           </div>
-          <ul>
-            {contacts.map(([label, href]) => (
-              <li key={label}>
-                <a
-                  href={href}
-                  {...(href.startsWith('http') && { target: '_blank', rel: 'noreferrer' })}
-                >
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <Contatos email={t.contact.email} />
         </section>
+
+        {/* A última página da janela: as peças lisas, iguais às 3D que tomam o lugar delas. */}
+        <div className={styles.saida} aria-hidden="true">
+          <div>
+            <i className={styles.figura} />
+            <i className={styles.chave} />
+            <i className={styles.botao} />
+            <i className={styles.conversa} />
+          </div>
+        </div>
       </div>
     </div>
   );

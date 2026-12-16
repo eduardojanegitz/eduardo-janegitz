@@ -60,6 +60,11 @@ export interface Area extends Point {
 /** Espessura da janela quando ela vira o site: quase plana, como o HTML. */
 const FLAT = 0.12;
 const WINDOW_SIZE: [number, number] = [2, 2.1];
+/** Um lugar para a janela pequena que não é o da abertura: as mãos do boneco. */
+export interface Hold {
+  at: Triple;
+  scale: number;
+}
 
 /** Peças de interface soltas e a janela onde quem visita as encaixa. */
 export class Montagem {
@@ -336,6 +341,7 @@ export class Montagem {
     progress: number,
     area: Area | null,
     seconds: number,
+    hold: Hold | null = null,
   ): boolean {
     // Sem tempo decorrido (chegada ou troca de tamanho), tudo já nasce no lugar.
     const jump = narrow !== this.narrow || seconds === 0;
@@ -349,7 +355,7 @@ export class Montagem {
 
     this.hop = ease(this.hop, 0, 3);
     const bounce = Math.sin(this.hop * Math.PI * 2) * this.hop;
-    const { at, scale } = this.place;
+    const { at, scale } = hold ?? this.place;
     // Com a rolagem, a janela cresce até o retângulo da janela em HTML.
     const grow = area ? smooth(0.42, 0.98, progress) : 0;
     const to = (from: number, end: number | null | undefined) => between(from, end ?? from, grow);
@@ -362,12 +368,16 @@ export class Montagem {
     this.frame.position.set(
       to(at[0], area?.x),
       to(at[1], area?.y) + bounce * 0.12,
-      // No celular ela passa na frente do boneco, e só recua quando ele já saiu.
-      between(at[2], 0.05 - 0.1 * FLAT, narrow && area ? smooth(0.78, 0.98, progress) : grow),
+      // No celular e na despedida ela passa na frente do boneco, e só recua quando ele já saiu.
+      between(
+        at[2],
+        0.05 - 0.1 * FLAT,
+        (narrow || hold) && area ? smooth(0.78, 0.98, progress) : grow,
+      ),
     );
     this.frame.rotation.set(
       0,
-      (narrow ? 0.08 : 0.2) * (1 - grow),
+      (hold ? 0 : narrow ? 0.08 : 0.2) * (1 - grow),
       (-0.035 + bounce * 0.05) * (1 - grow),
     );
     this.frame.scale.set(zoom, zoom, depth);
@@ -395,12 +405,13 @@ export class Montagem {
         target.set(p.x + held.grip.x, p.y + held.grip.y, 1);
         angle = [0, 0, turn[2] * 0.4];
         speed = 24;
-      } else if (placed || progress > 0.05 + i * 0.08) {
+      } else if (placed || hold || progress > 0.05 + i * 0.08) {
         // Quem só rola a página vê as peças se encaixarem sozinhas.
         const at = slots[i]!;
         target.set(at.x * width, at.y * height, slot[2]).applyMatrix4(this.frame.matrix);
         size.copy(this.frame.scale);
-        speed = 9 + grow * 160;
+        // Nas mãos, a janela se move com a rolagem, e as peças não podem ficar para trás.
+        speed = hold ? 170 : 9 + grow * 160;
         const { x, y, z } = this.frame.rotation;
         angle = [x, y, z];
       } else {
@@ -410,7 +421,7 @@ export class Montagem {
         shift.y = ease(shift.y, force.y * 0.4, 7);
         target.set(x + shift.x, y + shift.y, z);
       }
-      const turning = 9 + grow * 160;
+      const turning = hold ? 170 : 9 + grow * 160;
       const { position, rotation } = group;
       position.set(
         ease(position.x, target.x, speed),

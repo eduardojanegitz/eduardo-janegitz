@@ -142,7 +142,8 @@
   /* Cobre a fresta sob a barra enquanto a rolagem chega nos últimos pixels. */
   box-shadow: 0 -8px 0 var(--papel);
 }
-.inicio > div {
+.inicio > div,
+.saida > div {
   position: absolute;
   inset: calc(var(--barra) * -1) calc(var(--borda) * -1) calc(var(--borda) * -1);
   font-size: clamp(1.1rem, 3.3cqi, 2.4rem);
@@ -180,6 +181,20 @@
 }
 .inicio p span {
   display: block;
+}
+/* Só existe quando há cena: é a deixa para a janela voltar às mãos do boneco. */
+.saida {
+  display: none;
+  position: relative;
+  height: var(--dentro);
+  background: var(--papel);
+}
+[data-imersivo='true'] .saida {
+  display: block;
+}
+.saida i {
+  position: absolute;
+  border-radius: clamp(16px, 2vw, 30px);
 }
 /* Cada letra é um bloco, para poder saltar; os espaços continuam espaços. */
 .letras {

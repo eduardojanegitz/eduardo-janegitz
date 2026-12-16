@@ -166,4 +166,10 @@ export const en: Textos = {
     lines: ['I take on freelance projects.', 'Where would you like to reach me?'],
     email: 'Email',
   },
+
+  end: {
+    label: 'The end',
+    picture: 'Eduardo’s 3D character holding the finished window',
+    back: 'Back to the start',
+  },
 };

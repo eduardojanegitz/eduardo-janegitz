@@ -20,6 +20,8 @@ export interface Wish {
   smile: number;
   talk: number;
   laugh: number;
+  /** Sorriso aberto e parado, sem o corpo balançar. */
+  grin: number;
   surprise: number;
   /** Aceno com o braço direito da tela. */
   wave: number;
@@ -45,6 +47,8 @@ export interface Hugging {
   hug: number;
   /** Pontos da cena que cada mão procura. */
   hands: [Vector3, Vector3];
+  /** Segurando algo com as duas mãos: quanto cada antebraço gira, espelhado. */
+  grip?: number;
   shut: number;
   blush: number;
 }
@@ -69,6 +73,7 @@ export class Boneco {
     smile: 0,
     talk: 0,
     laugh: 0,
+    grin: 0,
     surprise: 0,
     wave: 0,
     palm: 0,
@@ -155,6 +160,7 @@ export class Boneco {
       ['smile', 7],
       ['talk', 16],
       ['laugh', 11],
+      ['grin', 6],
       ['surprise', 11],
       ['wave', 7],
       ['palm', 10],
@@ -198,9 +204,9 @@ export class Boneco {
       this.nextBlink = clock + 2.6 + Math.random() * 2.8;
     }
     face.uAbre.value = Math.min(blinkAt(clock - this.blinkStart), 1 - now.laugh * 0.5);
-    face.uRiso.value = Math.max(now.laugh, now.smile * 0.12);
+    face.uRiso.value = Math.max(now.laugh, now.smile * 0.12, now.grin);
     face.uSorriso.value = now.smile;
-    face.uFala.value = Math.max(now.talk, now.laugh * 0.85 + bounce * 0.12);
+    face.uFala.value = Math.max(now.talk, now.laugh * 0.85 + bounce * 0.12, now.grin * 0.8);
     face.uSusto.value = now.surprise;
     face.uCorado.value = hugging?.blush ?? 0;
     if (hugging) {
@@ -243,8 +249,16 @@ export class Boneco {
         const limb = this.limbs[i];
         const hand = hugging.hands[i];
         if (!limb || !hand) return;
-        const pole = i ? new Vector3(1, 0.5, 0) : new Vector3(-1, -0.6, 0.1);
-        embrace(arm, limb, this.root.worldToLocal(hand.clone()), pole, i ? 0.1 : 0, hugging.hug);
+        const { grip, hug } = hugging;
+        const side = i ? 1 : -1;
+        const pole =
+          grip !== undefined
+            ? new Vector3(side, -0.4, -0.4)
+            : i
+              ? new Vector3(1, 0.5, 0)
+              : new Vector3(-1, -0.6, 0.1);
+        const twist = grip !== undefined ? side * grip : i ? 0.1 : 0;
+        embrace(arm, limb, this.root.worldToLocal(hand.clone()), pole, twist, hug);
       });
     }
     return moving || clock - this.blinkStart < 0.25;

@@ -64,6 +64,16 @@ export function glideTo(id: string): void {
   else element.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
 }
 
+/** Leva ao começo ou ao fim da página. */
+export function glideToEdge(edge: 'comeco' | 'fim'): void {
+  const top = edge === 'fim' ? document.documentElement.scrollHeight - window.innerHeight : 0;
+  if (instance) {
+    // A página cresce quando a cena entra, e o Lenis demora um pouco para notar.
+    instance.resize();
+    instance.scrollTo(top, { duration: 1.4 });
+  } else window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+}
+
 /** Rolagem suave só com mouse ou trackpad. O toque continua nativo. */
 export function SmoothScroll() {
   useEffect(() => {

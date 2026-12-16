@@ -148,7 +148,7 @@ A taxa de quadros medida sem limite passou de 220 por segundo a 2160×1350. O co
 ## Boneco e cursor vivo (abertura aprovada em 2026-12-14)
 
 - O original está em `referencias/personagem-v3/modelo.glb` (Meshy 7.5, licença privada, plano pago: sem crédito obrigatório). `scripts/preparar-boneco.mjs` reduz a malha, marca cabeça, braços e cabelo e grava `boneco.bin` e as duas texturas em `public/media`.
-- `scripts/retrato-boneco.mjs` refaz `boneco.webp` e `boneco-celular.webp`, usadas antes da cena carregar, sem WebGL, sem JavaScript e no modo calmo. Rode depois de mudar aparência, peças ou câmera.
+- `scripts/retrato-boneco.mjs` refaz `boneco.webp` e `boneco-celular.webp` (abertura) e `fim.webp` e `fim-celular.webp` (final), usadas antes da cena carregar, sem WebGL, sem JavaScript e no modo calmo. Rode depois de mudar aparência, peças ou câmera.
 - `src/scene/boneco/face.ts` redesenha olhos, pálpebras e boca sobre a textura. As medidas vêm do modelo: se ele mudar, precisam ser refeitas.
 - `encontro.ts` e `ritmo.ts` têm as regras puras; `montagem.ts`, a janela e as peças; `EncontroStage.ts` desenha só enquanto há interação.
 - As versões recusadas do boneco foram apagadas na limpeza de 15/12/2026. **Não apague** `personagem-v3`, `personagem-amor` e `telas`, em `referencias`: os scripts partem desses originais.

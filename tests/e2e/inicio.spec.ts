@@ -113,6 +113,46 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   });
 }
 
+test('no fim, a janela volta às mãos dele, e o botão leva ao começo', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Encaixar peça' })).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.evaluate(() => window.scrollTo(0, window.innerHeight));
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const end = page.getByRole('region', { name: 'Fim' });
+  await expect(end).toHaveAttribute('data-assinado', 'true');
+  await expect(page.locator('[data-janela]')).toHaveCSS('opacity', '0');
+  for (const name of ['LinkedIn', 'GitHub', 'E-mail'])
+    await expect(end.getByRole('link', { name })).toBeInViewport({ ratio: 1 });
+  await end.getByRole('button', { name: 'Voltar ao começo' }).click();
+  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 10_000 }).toBe(0);
+});
+
+test('pelo teclado, chegar aos links do fim leva até ele', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Encaixar peça' })).toBeVisible({
+    timeout: 20_000,
+  });
+  const end = page.getByRole('region', { name: 'Fim' });
+  await end.getByRole('link', { name: 'LinkedIn' }).focus();
+  await expect(end).toHaveAttribute('data-assinado', 'true', { timeout: 10_000 });
+});
+
+test('em modo calmo, o fim é uma imagem com os mesmos botões', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/en');
+  const end = page.getByRole('region', { name: 'The end' });
+  await end.scrollIntoViewIfNeeded();
+  const picture = end.getByAltText(/holding the finished window/);
+  await expect(picture).toBeVisible();
+  await expect
+    .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(end.getByRole('button', { name: 'Back to the start' })).toBeVisible();
+});
+
 test('ao chegar na janela, as palavras saltam e o link já funciona no meio da animação', async ({
   page,
 }) => {
@@ -158,7 +198,7 @@ test('cursor vivo sem JavaScript: nome, imagem e frases continuam legíveis', as
   });
   const page = await context.newPage();
   await page.goto('/');
-  await expect(page.getByAltText(/Personagem 3D de Eduardo/)).toBeVisible();
+  await expect(page.getByAltText(/Personagem 3D de Eduardo ao lado/)).toBeVisible();
   await expect(page.getByRole('region', { name: 'Sobre' })).toContainText('Da expedição ao código');
   await expect(page.getByRole('link', { name: 'Jogar agora' })).toBeVisible();
   await context.close();
@@ -172,7 +212,7 @@ test('cursor vivo em modo calmo: o nome e a imagem aparecem e a cena não é bai
   page.on('request', (request) => request.url().includes('boneco.bin') && scene.push('bin'));
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eduardo Janegitz');
-  await expect(page.getByAltText(/Personagem 3D de Eduardo/)).toBeVisible();
+  await expect(page.getByAltText(/Personagem 3D de Eduardo ao lado/)).toBeVisible();
   await page.waitForLoadState('networkidle');
   expect(scene).toEqual([]);
 });

@@ -4,11 +4,13 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'rea
 import { projects } from '@/content/projects';
 import type { Textos } from '@/content/pt';
 import { detectTier } from '@/lib/capability';
-import { glideTo, holdScroll, stopAt } from '@/motion/SmoothScroll';
+import { glideTo, glideToEdge, holdScroll, stopAt } from '@/motion/SmoothScroll';
 import { HOLD, LENGTH, listen } from '@/scene/boneco/abraco';
+import { signs } from '@/scene/boneco/despedida';
 import type { EncontroStage, Reacao } from '@/scene/boneco/EncontroStage';
 import { READABLE } from '@/scene/boneco/passeio';
 import { Assinatura } from '@/ui/Assinatura';
+import { Contatos } from '@/ui/Contatos';
 import { Monogram } from '@/ui/Monogram';
 import { Janela } from './Janela';
 import styles from './Encontro.module.css';
@@ -39,6 +41,8 @@ export function Encontro({ t }: { t: Textos }) {
   const [inside, setInside] = useState(false);
   const [current, setCurrent] = useState('');
   const [project, setProject] = useState('');
+  const [leaving, setLeaving] = useState(false);
+  const [signed, setSigned] = useState(false);
   const [visit, setVisit] = useState<'cena' | 'foto' | null>(null);
 
   useEffect(() => {
@@ -80,7 +84,8 @@ export function Encontro({ t }: { t: Textos }) {
     const element = root.current;
     const frame = element?.querySelector<HTMLElement>('[data-moldura]');
     const page = element?.querySelector<HTMLElement>('[data-janela]');
-    if (!element || !frame || !page) return;
+    const end = element?.querySelector<HTMLElement>('[data-fim]');
+    if (!element || !frame || !page || !end) return;
     const html = document.documentElement;
     const layers = element.querySelectorAll<HTMLElement>('[data-avanco]');
     // Onde a janela começa. No celular a barra do navegador muda a altura da tela, mas não isto.
@@ -107,6 +112,13 @@ export function Encontro({ t }: { t: Textos }) {
       if (advance !== shown) layers.forEach((layer) => layer.style.setProperty('--p', advance));
       shown = advance;
       setInside(progress > 0.995);
+      // Depois do contato, a janela encolhe de volta para as mãos do boneco.
+      const rest = Math.max(1, end.offsetHeight - height);
+      const ending = immersive
+        ? Math.min(1, Math.max(0, (window.scrollY - end.offsetTop) / rest))
+        : 0;
+      setLeaving(ending > 0.005);
+      setSigned((before) => signs(ending, before));
       const middle = parts.find((part) => part.getBoundingClientRect().bottom > height * 0.5);
       const part = progress > 0.995 ? (middle?.dataset.parte ?? '') : '';
       setCurrent(part);
@@ -121,7 +133,7 @@ export function Encontro({ t }: { t: Textos }) {
       const top = parseFloat(getComputedStyle(frame).top) || 0;
       // A primeira peça, no lugar em que ela vai estar quando a janela chegar.
       const first = { x: left + width * 0.585, y: top + tall * 0.282 };
-      stage.current?.travel(progress, { left, top, width, height: tall }, part, first);
+      stage.current?.travel(progress, { left, top, width, height: tall }, part, first, ending);
       const within = progress > 0.995;
       if (within && !entered && part === 'inicio') {
         stage.current?.visit(stops);
@@ -292,6 +304,7 @@ export function Encontro({ t }: { t: Textos }) {
       data-imersivo={immersive}
       data-pronto={ready}
       data-dentro={inside}
+      data-saindo={leaving}
       onPointerMove={follow}
       onPointerDown={(event) => {
         follow(event);
@@ -361,6 +374,33 @@ export function Encontro({ t }: { t: Textos }) {
         </picture>
       )}
       <Janela t={t} current={current} onReact={react} />
+      <section
+        className={styles.fim}
+        data-fim
+        data-assinado={signed}
+        aria-label={t.end.label}
+        // Quem chega pelo teclado ainda não rolou até aqui.
+        onFocus={() => immersive && !signed && glideToEdge('fim')}
+      >
+        <div className={styles.tela}>
+          <div className={styles.nome}>{(!immersive || signed) && <Assinatura />}</div>
+          {!immersive && (
+            <picture className={styles.reserva}>
+              <source
+                media="(max-aspect-ratio: 4/5), (max-width: 840px) and (min-height: 500px)"
+                srcSet="/media/fim-celular.webp"
+              />
+              <img src="/media/fim.webp" alt={t.end.picture} loading="lazy" />
+            </picture>
+          )}
+          <div className={styles.despedida}>
+            <Contatos email={t.contact.email} />
+            <button type="button" onClick={() => glideToEdge('comeco')}>
+              {t.end.back}
+            </button>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

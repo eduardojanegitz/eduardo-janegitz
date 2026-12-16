@@ -176,6 +176,12 @@ export const pt = {
     lines: ['Aceito projetos freelance.', 'Por onde fica melhor para você?'],
     email: 'E-mail',
   },
+
+  end: {
+    label: 'Fim',
+    picture: 'Personagem 3D de Eduardo com a janela pronta nas mãos',
+    back: 'Voltar ao começo',
+  },
 };
 
 export type Textos = typeof pt;

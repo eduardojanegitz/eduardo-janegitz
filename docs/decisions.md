@@ -256,7 +256,7 @@ Eduardo apontou atraso e travamento quando o cursor toca as peças, e que quem r
 **Aprovado por Eduardo:** fazer as cinco, uma de cada vez, começando pela primeira. A referência é a forma de pensar do site do Lando Norris, sem nenhum material dele.
 
 1. **Passar o cursor no boneco.** Eduardo achou estranhas e recusou duas versões, já removidas: ver a malha 3D por dentro e a pele ceder como massinha. **Aprovou o "toca aqui"** depois de ver o GIF: ele ergue a mão e bate com o cursor. Feito.
-2. **O site muda de cor com cada projeto.** Entre o fundo na cor de destaque do projeto e o fundo igual ao da tela dele, **Eduardo escolheu a cor viva**: rosa no DeResenha, verde no Meluno, dourado no Duossie e laranja no Pediste; nos Estudos e nas outras partes, o azul. Feito, aguarda avaliação.
-3. **Um final:** a janela volta às mãos do boneco e a assinatura se escreve de novo.
+2. **O site muda de cor com cada projeto.** Entre o fundo na cor de destaque do projeto e o fundo igual ao da tela dele, **Eduardo escolheu a cor viva**: rosa no DeResenha, verde no Meluno, dourado no Duossie e laranja no Pediste; nos Estudos e nas outras partes, o azul. Feito e aprovado em 16/12/2026.
+3. **Um final:** a janela volta às mãos do boneco e a assinatura se escreve de novo. Entre a janela nas mãos e um "toca aqui" de despedida, **Eduardo escolheu a janela nas mãos**, com os três contatos e o botão "Voltar ao começo". Feito e aprovado em 16/12/2026, com as mãos apertando os lados da janela.
 4. **A trajetória vestida no boneco:** um acessório por fase. Exige objetos 3D novos.
 5. **Cada projeto como um objeto 3D.** Cuidar do peso no celular.

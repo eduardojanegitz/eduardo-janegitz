@@ -271,6 +271,6 @@ Eduardo apontou atraso e travamento quando o cursor toca as peças, e que quem r
 2. **Brincar com os objetos dos projetos:** cada um responde ao clique. O personagem do DeResenha pula, dá a volta e troca de cara, o passarinho bate as asas, as lupas se separam e se juntam, a última etapa da comanda é marcada e o avião dá um looping. Feito e aprovado em 16/12/2026.
 3. **Uma passagem entre a página inicial e o estudo**, com a turma do DeResenha indo junto: os seis saltam de cima do boneco, o verde da capa toma a tela, e eles pousam nos celulares do estudo, onde passam a morar. A volta continua com a cortina de lâminas. Feito e aprovado em 16/12/2026.
 4. **O site perceber a hora.** Entre luminária, luar e luz da tela, **Eduardo escolheu a luminária**: das 18h às 6h, pelo relógio de quem visita, o fundo vira azul-escuro, uma luz amarelada acende atrás dele e o sobrenome fica amarelo. A janela continua clara, e cada projeto mantém a sua cor. Parado há 9 s, ele boceja uma vez. Feito e aprovado em 16/12/2026.
-5. **Sons curtos, desligados por padrão.**
+5. **Sons curtos, desligados por padrão.** Entre massinha, blocos de madeira e violão, **Eduardo escolheu o violão**: cada peça da janela toca uma nota, a última completa o acorde, e o "toca aqui" tem uma palma. O botão fica ao lado de "Encaixar peça", vale também para o violão de "Fora dele", e a cada visita começa desligado. Feito e aprovado em 16/12/2026.
 
 **Fundo em gradiente:** entre luz atrás do boneco, duas cores por projeto e ondas, **Eduardo escolheu a luz**. Feito e aprovado em 16/12/2026.

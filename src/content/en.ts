@@ -15,6 +15,7 @@ export const en: Textos = {
     done: 'Interface is live',
     place: 'Place a piece',
     enter: 'Come in',
+    sound: 'Sound',
   },
 
   secret: 'A visitor hugs Eduardo, gives a kiss on the cheek and leaves.',

@@ -12,6 +12,7 @@ import { projects } from '@/content/projects';
 import type { Textos } from '@/content/pt';
 import { detectTier } from '@/lib/capability';
 import { atNight } from '@/lib/hora';
+import { som, useSom } from '@/lib/som';
 import {
   glideTo,
   glideToEdge,
@@ -28,6 +29,7 @@ import type { EncontroStage, Reacao } from '@/scene/boneco/EncontroStage';
 import { FASES, stepAtLine, stepWaiting, type Fase } from '@/scene/boneco/fases';
 import type { Produto } from '@/scene/boneco/Produtos';
 import { READABLE } from '@/scene/boneco/passeio';
+import { AltoFalante } from '@/ui/AltoFalante';
 import { Assinatura } from '@/ui/Assinatura';
 import { Contatos } from '@/ui/Contatos';
 import { Monogram } from '@/ui/Monogram';
@@ -80,6 +82,7 @@ export function Encontro({ t }: { t: Textos }) {
   const spot = useRef<{ part: Element; top: number } | null>(null);
   const [ready, setReady] = useState(false);
   const [complete, setComplete] = useState(false);
+  const audible = useSom();
   const [inside, setInside] = useState(false);
   const [current, setCurrent] = useState('');
   const [project, setProject] = useState('');
@@ -113,7 +116,12 @@ export function Encontro({ t }: { t: Textos }) {
       try {
         const scene = await import('@/scene/boneco/EncontroStage');
         if (cancelled) return;
-        const events = { onComplete: setComplete, onEnter: glideTo };
+        const events = {
+          onComplete: setComplete,
+          onEnter: glideTo,
+          onFit: (count: number, whole: boolean) => som.fit(count, whole),
+          onClap: () => som.clap(),
+        };
         const created = new scene.EncontroStage(surface, events, atNight());
         stage.current = created;
         await created.start();
@@ -482,6 +490,18 @@ export function Encontro({ t }: { t: Textos }) {
           </picture>
           <div className={styles.jogo} hidden={!ready}>
             <p role="status">{complete ? t.opening.done : t.opening.build}</p>
+            <button
+              type="button"
+              className={styles.som}
+              aria-pressed={audible}
+              aria-label={t.opening.sound}
+              title={t.opening.sound}
+              onPointerDown={(event) => event.stopPropagation()}
+              // Ao ligar, o acorde mostra o volume.
+              onClick={() => void som.toggle().then((on) => on && som.strum())}
+            >
+              <AltoFalante on={audible} />
+            </button>
             <button
               type="button"
               onPointerDown={(event) => event.stopPropagation()}

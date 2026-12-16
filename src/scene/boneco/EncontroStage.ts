@@ -48,6 +48,10 @@ export type Reacao = 'ritmo' | 'riso' | 'festa' | 'susto' | 'aceno';
 
 interface Events {
   onComplete: (complete: boolean) => void;
+  /** Uma peça encaixou: quantas já são, e se a janela ficou pronta. */
+  onFit: (count: number, complete: boolean) => void;
+  /** As mãos bateram no "toca aqui". */
+  onClap: () => void;
   /** A janela pronta foi clicada: leva à parte escolhida. */
   onEnter: (part: string) => void;
 }
@@ -426,6 +430,7 @@ export class EncontroStage {
   }
 
   private cheers(): void {
+    this.events.onFit(this.pieces.count, this.pieces.complete);
     if (this.pieces.complete) this.cheer = this.joy = 1;
     else this.nod = 1;
   }
@@ -643,6 +648,7 @@ export class EncontroStage {
     this.fiveAt = now;
     if (this.five.fase === 'batida' && before === 'espera') {
       boneco.slap();
+      this.events.onClap();
       this.slapped = now;
       this.press = 1;
       // Acima de 1, o sorriso demora mais a passar.

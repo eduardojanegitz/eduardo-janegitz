@@ -1,11 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { prefersReducedMotion } from '@/lib/capability';
+import { som, useSom } from '@/lib/som';
 import type { Textos } from '@/content/pt';
 import type { Reacao } from '@/scene/boneco/EncontroStage';
 import { atravessadas, CORDAS, desvio, forca, repouso, type Toque } from './cordas';
-import { StringSound } from './som';
 import { useVisivel } from './useVisivel';
 import styles from './Fora.module.css';
 
@@ -26,8 +26,7 @@ export function Violao({
   const strings = useRef<(Toque | null)[]>(Array(CORDAS).fill(null));
   const frame = useRef(0);
   const until = useRef(0);
-  const sound = useRef<StringSound | null>(null);
-  const [audible, setAudible] = useState(false);
+  const audible = useSom();
 
   const wake = useCallback(() => {
     if (frame.current) return;
@@ -76,7 +75,7 @@ export function Violao({
       };
       until.current = now + PLAY_MS;
       void video.current?.play().catch(() => undefined);
-      sound.current?.pluck(index);
+      som.pluck(index);
       onReact('ritmo');
       wake();
     },
@@ -136,8 +135,6 @@ export function Violao({
       resize.disconnect();
       cancelAnimationFrame(frame.current);
       frame.current = 0;
-      sound.current?.dispose();
-      sound.current = null;
       element.removeEventListener('pointermove', mouse);
       element.removeEventListener('pointerleave', leave);
       element.removeEventListener('touchstart', touch);
@@ -146,10 +143,7 @@ export function Violao({
   }, [pluck, wake]);
 
   const toggleSound = async () => {
-    sound.current ??= new StringSound();
-    const on = await sound.current.toggle();
-    setAudible(on);
-    if (on) strum();
+    if (await som.toggle()) strum();
   };
 
   return (

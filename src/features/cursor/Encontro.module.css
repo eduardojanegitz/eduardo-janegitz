@@ -311,6 +311,13 @@
   white-space: nowrap;
   cursor: inherit;
 }
+.jogo .som {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
 .jogo button:hover {
   background: var(--tinta);
   color: var(--nevoa);
@@ -418,6 +425,9 @@
     background: var(--tinta);
     color: var(--nevoa);
     gap: 10px;
+  }
+  .jogo p {
+    margin-right: auto;
   }
   .jogo button {
     background: var(--nevoa);

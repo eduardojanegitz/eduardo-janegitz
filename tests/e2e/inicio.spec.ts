@@ -536,3 +536,43 @@ test('no celular, o dedo solto perto da janela assenta nela', async ({ page, isM
   await swipe();
   await expect.poll(screens).toBeGreaterThan(1.4);
 });
+
+test('o som começa desligado, toca ao encaixar as peças e vale para o violão', async ({ page }) => {
+  await page.addInitScript(() => {
+    const played: string[] = [];
+    Object.assign(window, { played });
+    const { start } = AudioBufferSourceNode.prototype;
+    AudioBufferSourceNode.prototype.start = function (...when) {
+      played.push('nota');
+      return start.apply(this, when);
+    };
+  });
+  const notes = () =>
+    page.evaluate(() => (window as unknown as { played: string[] }).played.splice(0).length);
+  await page.goto('/');
+  const place = page.getByRole('button', { name: 'Encaixar peça' });
+  await expect(place).toBeVisible({ timeout: 20_000 });
+  const opening = page.getByRole('region', { name: 'Abertura' });
+  const sound = opening.getByRole('button', { name: 'Som' });
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  await place.click();
+  expect(await notes()).toBe(0);
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  // O acorde de quando o som liga, e depois uma nota por peça; a última traz o acorde.
+  await expect.poll(notes).toBe(6);
+  await place.click();
+  expect(await notes()).toBe(1);
+  await place.click();
+  expect(await notes()).toBe(1);
+  await place.click();
+  expect(await notes()).toBe(7);
+  // O botão do violão é o mesmo som, e desligar lá desliga tudo.
+  await page.locator('#sobre').evaluate((part) => part.scrollIntoView({ behavior: 'instant' }));
+  await page.waitForTimeout(1200);
+  await page.getByLabel('Fora dele').check();
+  const guitar = page.locator('[data-fora=violao]').getByRole('button', { name: 'Som' });
+  await expect(guitar).toHaveAttribute('aria-pressed', 'true');
+  await guitar.click();
+  await expect(guitar).toHaveAttribute('aria-pressed', 'false');
+});

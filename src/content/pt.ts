@@ -26,6 +26,7 @@ export const pt = {
     done: 'Interface no ar',
     place: 'Encaixar peça',
     enter: 'Entrar',
+    sound: 'Som',
   },
 
   secret: 'Uma visita abraça Eduardo, dá um beijo na bochecha e vai embora.',
@@ -103,7 +104,7 @@ export const pt = {
     title: ['Toco violão', 'desde 2015.'],
     text: 'Passe pelas cordas que eu toco junto.',
     strum: 'Tocar',
-    sound: 'Som das cordas',
+    sound: 'Som',
     video: 'Eduardo tocando violão ao ar livre',
   },
   photos: {

@@ -132,3 +132,9 @@ Em "Um degrau por vez", o degrau da vez fica azul e o boneco recebe o objeto da 
 - As cores da noite são variáveis em `styles/global.css`; as luzes da cena, `LAMPS` em `scene/boneco/luz.ts`.
 - O bocejo (`scene/boneco/bocejo.ts`) é um movimento que ninguém pediu: só à noite, uma vez por visita, depois de 9 s sem ninguém mexer, e só com ele de mãos livres. Dura 3,4 s, e a cena volta a dormir.
 - Sem a cena ou com movimento reduzido não há bocejo, e o boneco em imagem recebe a mesma luz por filtro.
+
+## Os sons (aprovados em 16/12/2026)
+
+- Todos saem de `src/lib/som.ts`, feitos por código (cordas por Karplus-Strong), sem arquivos. Um estado só, usado pelos dois botões (`useSom`).
+- A cena avisa por `onFit` (peça encaixada) e `onClap` (a batida do "toca aqui"); quem toca é a página.
+- Nada soa antes de a pessoa ligar, e a escolha não é guardada. Ao ligar, um acorde mostra o volume.

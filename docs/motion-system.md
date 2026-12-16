@@ -96,3 +96,11 @@ Em "Um degrau por vez", o degrau da vez fica azul e o boneco recebe o objeto da 
 - Na visita ele larga o objeto e o pega de volta depois. Com um objeto em cena, ele não oferece a mão.
 - A espera aumenta a página quando a cena entra. `change`, em `Encontro.tsx`, mantém na tela a parte em que a pessoa está, para os links diretos (`#projetos`) não pararem antes.
 - No modo calmo e sem a cena, a escada fica como era: sem espera e com "Hoje" em azul.
+
+## Os objetos dos projetos (aprovados em 16/12/2026)
+
+- Cada projeto traz o seu objeto quando chega à janela (`Produtos.ts`, feito em código): ele cai do alto e para acima do boneco, no meio da faixa livre. Em tela estreita, sobe por baixo e fica ao lado dele.
+- Os seis personagens do DeResenha chegam em cascata e saem juntos (`cascade`, em `fases.ts`). Um projeto só entra quando o anterior já está saindo.
+- O boneco olha o objeto chegar. A seta desce para a mão dele, dando a volta por fora do rosto; em tela estreita, sai de cena.
+- Depois de chegar, o objeto fica parado e só acompanha de leve o ponteiro.
+- Com movimento reduzido ou sem WebGL não há objeto: são enfeite, e o conteúdo do projeto está todo em HTML.

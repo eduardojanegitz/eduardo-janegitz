@@ -4,21 +4,15 @@ import {
   CubicBezierCurve3,
   CylinderGeometry,
   Group,
-  Mesh,
-  MeshPhysicalMaterial,
-  SphereGeometry,
   TorusGeometry,
-  TubeGeometry,
   Vector3,
   type BufferGeometry,
   type Object3D,
 } from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { marca } from '@/ui/marca';
 import type { Boneco, Hugging } from './Boneco';
 import { spring, type Fase, type Mola } from './fases';
-
-type Triple = [number, number, number];
+import { discard, part, slab, stroke, type Triple } from './formas';
 
 const INK = '#0b1230';
 const CORAL = '#ff8f6b';
@@ -39,26 +33,6 @@ const PLACES = {
 };
 /** Orelhas e alto do cabelo, medidos no modelo. */
 const HEAD = { ear: 0.315, earY: 0.3, top: 0.955 };
-
-function part(parent: Group, geometry: BufferGeometry, color: string, at: Triple = [0, 0, 0]) {
-  const material = new MeshPhysicalMaterial({ color, roughness: 0.45, clearcoat: 0.3 });
-  const mesh = new Mesh(geometry, material);
-  mesh.position.set(...at);
-  mesh.castShadow = mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
-
-const slab = (width: number, height: number, depth: number, radius: number) =>
-  new RoundedBoxGeometry(width, height, depth, 5, radius);
-
-/** Traço arredondado que passa pelos pontos. */
-function stroke(parent: Group, points: Vector3[], radius: number, color: string): void {
-  const curve = new CatmullRomCurve3(points);
-  part(parent, new TubeGeometry(curve, Math.max(48, points.length), radius, 10), color);
-  for (const end of [points[0]!, points.at(-1)!])
-    part(parent, new SphereGeometry(radius, 12, 8), color, end.toArray());
-}
 
 /** Papelão com fita e etiqueta, sem nome nem marca. Tem 1 de largura. */
 function makeBox(): Group {
@@ -231,11 +205,6 @@ export class Trajetoria {
   }
 
   dispose(): void {
-    for (const object of Object.values(this.objects))
-      object.traverse((child) => {
-        if (!(child instanceof Mesh)) return;
-        (child.geometry as BufferGeometry).dispose();
-        (child.material as MeshPhysicalMaterial).dispose();
-      });
+    Object.values(this.objects).forEach(discard);
   }
 }

@@ -24,6 +24,7 @@ import { HOLD, LENGTH, listen } from '@/scene/boneco/abraco';
 import { signs } from '@/scene/boneco/despedida';
 import type { EncontroStage, Reacao } from '@/scene/boneco/EncontroStage';
 import { FASES, stepAtLine, stepWaiting, type Fase } from '@/scene/boneco/fases';
+import type { Produto } from '@/scene/boneco/Produtos';
 import { READABLE } from '@/scene/boneco/passeio';
 import { Assinatura } from '@/ui/Assinatura';
 import { Contatos } from '@/ui/Contatos';
@@ -266,6 +267,11 @@ export function Encontro({ t }: { t: Textos }) {
       window.removeEventListener('resize', update);
     };
   }, [immersive, ready]);
+
+  // E traz o seu objeto. A cena pode chegar depois, com o projeto já na tela.
+  useEffect(() => {
+    stage.current?.show((project || null) as Produto | null);
+  }, [project, ready]);
 
   // Cada projeto pinta o site com a cor dele, e o boneco reage uma vez.
   useEffect(() => {

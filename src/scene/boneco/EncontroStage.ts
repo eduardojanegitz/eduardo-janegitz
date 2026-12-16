@@ -24,6 +24,7 @@ import type { Visita } from './Visita';
 import { farewell } from './despedida';
 import type { Fase } from './fases';
 import { Montagem, type Area, type Hold } from './montagem';
+import { Produtos, type Produto } from './Produtos';
 import { Trajetoria } from './Trajetoria';
 
 const FOV = 22;
@@ -93,6 +94,9 @@ export class EncontroStage {
   /** O objeto da fase da trajetória que está na tela. */
   private phase: Fase | null = null;
   private path: Trajetoria | null = null;
+  /** O projeto que está na janela, e o objeto de cada um. */
+  private work: Produto | null = null;
+  private readonly products = new Produtos();
   private box: Box | null = null;
   /** A janela está chegando: o cursor vai na frente e espera sobre a primeira peça. */
   private first: Point | null = null;
@@ -137,6 +141,7 @@ export class EncontroStage {
     const rim = new DirectionalLight('#c4d6ff', 1.5);
     rim.position.set(4, 2.5, -4);
     this.scene.add(key, key.target, rim, this.cursor.group, this.pieces.group, this.burst.group);
+    this.scene.add(this.products.group);
     this.observer = new ResizeObserver(() => this.resize());
   }
 
@@ -309,6 +314,13 @@ export class EncontroStage {
     this.wake(1500);
   }
 
+  /** Cada projeto traz o seu objeto. */
+  show(project: Produto | null): void {
+    if (project === this.work) return;
+    this.work = project;
+    this.wake(1500);
+  }
+
   leave(): void {
     this.pointer = null;
     this.wake();
@@ -398,6 +410,7 @@ export class EncontroStage {
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();
     this.path?.dispose();
+    this.products.dispose();
     this.boneco?.dispose();
     this.cursor.dispose();
     this.burst.dispose();
@@ -480,6 +493,25 @@ export class EncontroStage {
     boneco.group.scale.setScalar(scale);
     // Os olhos do modelo ficam em y = 0,435.
     boneco.group.position.set(rosto.x, rosto.y - 0.435 * scale, 0);
+  }
+
+  /** Acima da cabeça dele, sem passar da faixa livre; no celular, ao lado. Devolve quanto há em cena. */
+  private placeProducts(seconds: number): number {
+    const { group } = this.products;
+    const { rosto, box, canvas, compact } = this;
+    const right = this.project({ x: 1, y: 0 }, 0.5).x;
+    const edge = box ? ((box.left + box.width) / canvas.clientWidth) * 2 - 1 : 0;
+    const free = right - this.project({ x: edge, y: 0 }, 0.5).x;
+    const scale = compact ? 0.95 : Math.min(1.72, free / 1.2);
+    group.scale.setScalar(scale);
+    // No meio da faixa livre, que nem sempre é o meio dele.
+    const middle = compact ? rosto.x - 1.1 : right - free / 2;
+    group.position.set(middle, rosto.y + (compact ? 0.02 : 1.56), 0.2);
+    // Acompanham de leve o ponteiro de quem visita.
+    const { x, y } = this.pointer ?? { x: 0, y: 0 };
+    group.rotation.y = approach(group.rotation.y, x * 0.22, 6, seconds);
+    group.rotation.x = approach(group.rotation.x, -y * 0.12, 6, seconds);
+    return this.products.shown;
   }
 
   /** O lugar dele na despedida: no centro, menor, com espaço para a janela e os botões. */
@@ -609,6 +641,12 @@ export class EncontroStage {
       dock.x -= 0.08 * stacked;
       dock.y += 0.52 * stacked;
     }
+    const presenting = this.products.update(this.guest ? null : this.work, this.compact, seconds);
+    const shown = this.placeProducts(seconds);
+    // Com o objeto no alto, a seta desce para a mão dele; no celular, dá lugar a ele.
+    const hand = this.compact ? { x: -1.9, y: -1.2 } : { x: -1, y: -0.42 };
+    dock.x += (this.rosto.x + hand.x - dock.x) * shown;
+    dock.y += (this.rosto.y + hand.y - dock.y) * shown;
     if (ending > 0) {
       const { x, y, size } = this.finale();
       dock.x += (x + (this.compact ? 0.4 : 0.62) * size - dock.x) * walk;
@@ -626,6 +664,9 @@ export class EncontroStage {
     // Enquanto a janela cresce, ele paira um pouco acima de onde vai tocar.
     const first = docked && this.first ? this.pixel(this.first) : null;
     if (first) first.y += 0.3;
+    // Entre o alto e a mão dele, a seta dá a volta por fora, para não passar na frente do rosto.
+    if (docked && !this.compact && !ending && !visit)
+      dock.x -= 0.9 * Math.min(1, Math.abs(at.y - dock.y) / 2);
     const goal = stroll ?? first ?? (docked ? dock : leading ? this.project(leading) : home);
     const [fromX, fromY] = [at.x, at.y];
     // Colado no ponteiro quando há um; sem ele, volta devagar para perto do boneco.
@@ -655,13 +696,15 @@ export class EncontroStage {
     const focus =
       !docked || stroll
         ? middle
-        : this.path?.arriving
-          ? { x: this.rosto.x - (this.compact ? 1.6 : 0.3), y: this.rosto.y - 1.6 }
-          : this.pointer
-            ? this.project(this.pointer)
-            : ending > 0.4
-              ? this.rosto
-              : (area ?? middle);
+        : this.products.arriving
+          ? { x: this.rosto.x - (this.compact ? 2 : 0.4), y: this.rosto.y + (this.compact ? 0 : 4) }
+          : this.path?.arriving
+            ? { x: this.rosto.x - (this.compact ? 1.6 : 0.3), y: this.rosto.y - 1.6 }
+            : this.pointer
+              ? this.project(this.pointer)
+              : ending > 0.4
+                ? this.rosto
+                : (area ?? middle);
     const gaze = lookAt(focus, this.rosto);
     if (visit) this.meet(visit, gaze);
     const reach = docked
@@ -731,6 +774,7 @@ export class EncontroStage {
       travelling ||
       clapping ||
       dressing ||
+      presenting ||
       this.grip < 0.998 ||
       this.tour !== null ||
       visit !== null ||

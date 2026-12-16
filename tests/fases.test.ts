@@ -2,7 +2,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { en } from '../src/content/en.ts';
 import { pt } from '../src/content/pt.ts';
-import { FASES, GAP, spring, stepAtLine, stepWaiting, stride } from '../src/scene/boneco/fases.ts';
+import {
+  cascade,
+  FASES,
+  GAP,
+  spring,
+  stepAtLine,
+  stepWaiting,
+  stride,
+} from '../src/scene/boneco/fases.ts';
 
 test('cada degrau da trajetória tem um objeto, nos dois idiomas', () => {
   assert.equal(pt.about.path.length, FASES.length);
@@ -71,4 +79,17 @@ test('o objeto chega, passa um pouco e para, em qualquer taxa de quadros', () =>
     assert.deepEqual(mola, { at: 1, speed: 0 });
     assert.ok(peak > 1.01 && peak < 1.2, `pico ${peak}`);
   }
+});
+
+test('a turma chega em cascata, sai junta e para de se mexer', () => {
+  let springs = Array.from({ length: 6 }, () => ({ at: 0, speed: 0 }));
+  let still = false;
+  for (let i = 0; i < 6; i++) ({ springs } = cascade(springs, true, 1 / 60));
+  assert.ok(springs[0]!.at > 0.2);
+  assert.equal(springs[5]!.at, 0);
+  let time = 0;
+  for (; !still && time < 5; time += 1 / 60) ({ springs, still } = cascade(springs, true, 1 / 60));
+  assert.ok(still && time < 2, `levou ${time} s`);
+  ({ springs } = cascade(springs, false, 1 / 60));
+  assert.ok(springs.every(({ at }) => at < 1));
 });

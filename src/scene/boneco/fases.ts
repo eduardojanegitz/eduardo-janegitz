@@ -72,3 +72,17 @@ export function spring({ at, speed }: Mola, target: number, seconds: number): Mo
   const still = Math.abs(target - at) < 0.001 && Math.abs(speed) < 0.01;
   return still ? { at: target, speed: 0 } : { at, speed };
 }
+
+/** Uma turma entra em cascata, cada um logo depois do anterior, e sai toda junta. */
+export function cascade(
+  molas: Mola[],
+  wanted: boolean,
+  seconds: number,
+): { springs: Mola[]; still: boolean } {
+  const target = wanted ? 1 : 0;
+  const springs = molas.map((mola, i) => {
+    const turn = !wanted || i === 0 || molas[i - 1]!.at > 0.3;
+    return spring(mola, turn ? target : 0, seconds);
+  });
+  return { springs, still: springs.every(({ at, speed }) => at === target && speed === 0) };
+}

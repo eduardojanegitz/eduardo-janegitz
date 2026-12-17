@@ -137,7 +137,6 @@ export const pt = {
       boxes: 'Largou dos boxes.',
     },
     best: 'Seu melhor:',
-    more: 'E ainda tem academia e fotografia.',
   },
 
   projects: {

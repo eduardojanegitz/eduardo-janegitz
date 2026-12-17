@@ -283,4 +283,6 @@ Eduardo pediu para focar nessa parte. Propostas: (1) um objeto por quadro nas m�
 
 **Mesa de fotos:** entre "espalhadas" e "uma em destaque", Eduardo escolheu as espalhadas (17/12/2026): as quatro legendas à vista e o convite "Pegue uma foto e jogue.". Feito e aprovado em 17/12/2026.
 
-**Falta a resposta de Eduardo:** onde foi cada foto, o melhor tempo dele na largada e o que fazer com a academia.
+**Falta a resposta de Eduardo:** onde foi cada foto e o melhor tempo dele na largada.
+
+**Academia:** Eduardo decidiu tirar do site (17/12/2026). A frase saiu inteira: a fotografia já tem a mesa de fotos.

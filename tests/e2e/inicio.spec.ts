@@ -404,6 +404,24 @@ for (const home of ['/', '/en'])
     }
   });
 
+test('o menu não cobre as bolinhas da janela nos celulares mais estreitos', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const home of ['/', '/en'])
+    for (const width of [320, 345, 360, 375]) {
+      await page.setViewportSize({ width, height: 640 });
+      await page.goto(home);
+      const gap = await page.locator('[data-moldura]').evaluate((frame) => {
+        const dots = getComputedStyle(frame, '::before');
+        if (dots.display === 'none') return Infinity;
+        // As três bolinhas: a primeira, e as outras duas na sombra dela.
+        const end =
+          frame.getBoundingClientRect().left + frame.clientLeft + parseFloat(dots.left) + 52;
+        return frame.querySelector('nav a span')!.getBoundingClientRect().left - end;
+      });
+      expect(gap, `${home} em ${width}`).toBeGreaterThan(4);
+    }
+});
+
 test('a palavra secreta chama a visita, que vai embora sozinha', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

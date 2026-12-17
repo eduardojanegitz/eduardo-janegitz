@@ -106,7 +106,7 @@ export function Largada({
       </button>
       <div className={styles.placar}>
         <p role="status">{message}</p>
-        <p>{best === null ? t.more : `${t.best} ${best} ms`}</p>
+        {best !== null && <p>{`${t.best} ${best} ms`}</p>}
       </div>
     </div>
   );

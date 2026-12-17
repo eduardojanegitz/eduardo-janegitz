@@ -128,7 +128,6 @@ export const en: Textos = {
       boxes: 'Pit lane start.',
     },
     best: 'Your best:',
-    more: 'I’m also into the gym and photography.',
   },
 
   projects: {

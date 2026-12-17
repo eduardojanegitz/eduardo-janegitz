@@ -101,6 +101,7 @@ export const en: Textos = {
   photos: {
     title: 'Me, off the clock.',
     shuffle: 'Shuffle',
+    hint: 'Grab a photo and toss it.',
     keys: 'Move it with the arrow keys.',
     items: {
       moletom: { label: 'Hoodie day', alt: 'Eduardo smiling in a gray hoodie' },

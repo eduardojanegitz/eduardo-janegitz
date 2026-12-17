@@ -106,12 +106,31 @@
 }
 .mesa {
   position: relative;
+  container-type: size;
+}
+.fotos .convite {
+  position: absolute;
+  right: 5cqi;
+  bottom: 4cqi;
+  margin: 0;
+  font-size: clamp(1rem, 2.1cqi, 1.375rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  pointer-events: none;
+}
+@media (scripting: none) {
+  .fotos .convite {
+    display: none;
+  }
 }
 .mesa figure {
   position: absolute;
-  top: calc(var(--y) * 1%);
-  left: calc(var(--x) * 1%);
-  width: min(36%, 44svh);
+  --w: min(29.5cqw, 46cqh);
+  /* A altura da foto com a legenda, para as duas fileiras caberem na mesa. */
+  --h: calc(var(--w) * 1.087 + 44px);
+  top: max(0px, calc(var(--y) * (100% - var(--h))));
+  left: calc(var(--x) * (100% - var(--w)));
+  width: var(--w);
   margin: 0;
   padding: 10px 10px 8px;
   border-radius: 18px;
@@ -206,16 +225,32 @@
   gap: 4px 24px;
 }
 
+/* Mesa mais alta que larga, no celular: duas fotos por fileira. */
+@container (max-aspect-ratio: 1/1) {
+  .mesa figure {
+    --w: min(50cqw, 46cqh - 34px);
+    --h: calc(var(--w) * 1.087 + 32px);
+    top: max(0px, calc(var(--ny) * (100% - var(--h))));
+    left: calc(var(--nx) * (100% - var(--w)));
+    padding: 7px 7px 5px;
+    border-radius: 14px;
+  }
+  .mesa figcaption {
+    font-size: clamp(0.8125rem, 4.4cqi, 1rem);
+    white-space: nowrap;
+  }
+}
 @container (max-width: 620px) {
   .fotos h2 {
     font-size: 11cqi;
   }
-  .mesa figure {
-    top: calc(var(--y) * 2.5%);
-    left: calc(var(--x) * 0.69%);
-    width: min(56%, 32svh);
-    padding: 7px 7px 5px;
-    border-radius: 14px;
+  .fotos {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: max(var(--dentro), 520px);
+  }
+  .fotos .convite {
+    position: static;
+    text-align: center;
   }
   .largada h2 {
     font-size: 12.4cqi;

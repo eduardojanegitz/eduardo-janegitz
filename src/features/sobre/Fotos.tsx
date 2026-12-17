@@ -9,12 +9,12 @@ import { ATRITO, avanca, parada, type Solta } from './arremesso';
 import { useVisivel } from './useVisivel';
 import styles from './Fora.module.css';
 
-/** `at` é o lugar na mesa, em porcentagem. */
+/** O lugar na mesa, de 0 a 1: o que sobra dela depois da foto. `narrow` é no celular. */
 const PHOTOS = [
-  { src: 'moletom', at: [1, 5], angle: -8 },
-  { src: 'jogo', at: [63, 2], angle: 7 },
-  { src: 'vermelho', at: [20, 19], angle: 4 },
-  { src: 'sol', at: [42, 9], angle: -4 },
+  { src: 'moletom', at: [0.01, 0.04], narrow: [0, 0.03], angle: -7 },
+  { src: 'vermelho', at: [0.32, 0.97], narrow: [0.03, 1], angle: 4 },
+  { src: 'sol', at: [0.655, 0.2], narrow: [1, 0.97], angle: -3 },
+  { src: 'jogo', at: [0.99, 0.02], narrow: [0.97, 0], angle: 6 },
 ] as const;
 
 const STEP = 28;
@@ -113,7 +113,13 @@ export function Fotos({
         if (!visible || dealt.current || prefersReducedMotion()) return;
         dealt.current = true;
         photos.current.forEach((photo, i) => {
-          const from = { x: i % 2 ? 60 : -60, y: limits(i).bottom, angle: i % 2 ? 50 : -50 };
+          // Vem do lado em que há mesa: se encostasse na borda, pararia fora do lugar.
+          const { left, right, bottom } = limits(i);
+          const from = {
+            x: right > -left ? Math.min(60, right) : Math.max(-60, left),
+            y: Math.max(0, bottom),
+            angle: i % 2 ? 50 : -50,
+          };
           Object.assign(photo, {
             x: from.x,
             y: from.y,
@@ -208,7 +214,7 @@ export function Fotos({
         </button>
       </header>
       <div ref={table} className={styles.mesa}>
-        {PHOTOS.map(({ src, at, angle }, i) => (
+        {PHOTOS.map(({ src, at, narrow, angle }, i) => (
           <figure
             key={src}
             ref={(element) => {
@@ -217,7 +223,13 @@ export function Fotos({
             tabIndex={0}
             aria-label={`${t.items[src].label}. ${t.keys}`}
             style={
-              { '--x': at[0], '--y': at[1], transform: `rotate(${angle}deg)` } as CSSProperties
+              {
+                '--x': at[0],
+                '--y': at[1],
+                '--nx': narrow[0],
+                '--ny': narrow[1],
+                transform: `rotate(${angle}deg)`,
+              } as CSSProperties
             }
             onPointerDown={(event) => grab(i, event)}
             onPointerMove={(event) => drag(i, event)}
@@ -244,6 +256,7 @@ export function Fotos({
           </figure>
         ))}
       </div>
+      <p className={styles.convite}>{t.hint}</p>
     </div>
   );
 }

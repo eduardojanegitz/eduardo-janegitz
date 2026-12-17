@@ -281,4 +281,6 @@ Eduardo pediu para focar nessa parte. Propostas: (1) um objeto por quadro nas m�
 
 **Aprovado por Eduardo:** os três objetos, em imagem, com o pedido de cuidar das mãos. O violão é tocado quando alguém passa pelas cordas, a câmera dispara o flash ao embaralhar as fotos, e o volante repete as luzes da largada e vira quando a pessoa larga. Feito em 16/12/2026. Eduardo estranhou a mão aberta atrás do braço do violão; os dedos ganharam juntas e agora o seguram. Aprovado em 17/12/2026.
 
+**Mesa de fotos:** entre "espalhadas" e "uma em destaque", Eduardo escolheu as espalhadas (17/12/2026): as quatro legendas à vista e o convite "Pegue uma foto e jogue.". Feito e aprovado em 17/12/2026.
+
 **Falta a resposta de Eduardo:** onde foi cada foto, o melhor tempo dele na largada e o que fazer com a academia.

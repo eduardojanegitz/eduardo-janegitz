@@ -110,6 +110,7 @@ export const pt = {
   photos: {
     title: 'Eu, sem o crachá.',
     shuffle: 'Embaralhar',
+    hint: 'Pegue uma foto e jogue.',
     keys: 'Mova com as setas.',
     items: {
       moletom: { label: 'Dia de moletom', alt: 'Eduardo sorrindo, de moletom cinza' },

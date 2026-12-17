@@ -26,6 +26,29 @@ test('violão: tocar faz o vídeo andar, e ele para sozinho', async ({ page }) =
     .toBe(true);
 });
 
+test('fotos: as quatro caem no lugar, com as legendas à vista e o convite para jogar', async ({
+  page,
+}) => {
+  await openLife(page, 'fotos');
+  await expect(page.getByText('Pegue uma foto e jogue.')).toBeVisible();
+  const covered = () =>
+    page.locator('[data-fora="fotos"] figcaption').evaluateAll(
+      (captions) =>
+        captions.filter((caption) => {
+          caption.scrollIntoView({ block: 'center', behavior: 'instant' });
+          const text = document.createRange();
+          text.selectNodeContents(caption);
+          const { left, top, width, height } = text.getBoundingClientRect();
+          return ![0.1, 0.5, 0.9].every((part) =>
+            caption.parentElement!.contains(
+              document.elementFromPoint(left + width * part, top + height / 2),
+            ),
+          );
+        }).length,
+    );
+  await expect.poll(covered).toBe(0);
+});
+
 test('fotos: uma arremessada anda sozinha, para e não sai da mesa', async ({ page, isMobile }) => {
   test.skip(isMobile, 'arrasto com mouse');
   await openLife(page, 'fotos');

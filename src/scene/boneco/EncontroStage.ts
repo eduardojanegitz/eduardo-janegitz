@@ -25,6 +25,8 @@ import type { Lugar } from '@/motion/turma';
 import { DROWSY, YAWN, yawnAt, type Bocejo } from './bocejo';
 import { farewell } from './despedida';
 import type { Fase } from './fases';
+import { Hobbies } from './Hobbies';
+import type { Hobby } from './hobby';
 import { Montagem, type Area, type Hold } from './montagem';
 import { Produtos, type Produto } from './Produtos';
 import { Trajetoria } from './Trajetoria';
@@ -44,7 +46,7 @@ const AWAKE_MS = 5000;
 const DOORS = ['projetos', 'sobre', 'sobre', 'contato'];
 
 /** O que acontece na página e o boneco percebe. */
-export type Reacao = 'ritmo' | 'riso' | 'festa' | 'susto' | 'aceno';
+export type Reacao = 'ritmo' | 'riso' | 'festa' | 'susto' | 'aceno' | 'foto';
 
 interface Events {
   onComplete: (complete: boolean) => void;
@@ -103,6 +105,9 @@ export class EncontroStage {
   /** O objeto da fase da trajetória que está na tela. */
   private phase: Fase | null = null;
   private path: Trajetoria | null = null;
+  /** O quadro de "Fora dele" que está na tela, e o objeto de cada um. */
+  private hobby: Hobby | null = null;
+  private hobbies: Hobbies | null = null;
   /** O projeto que está na janela, e o objeto de cada um. */
   private work: Produto | null = null;
   private readonly products = new Produtos();
@@ -170,6 +175,7 @@ export class EncontroStage {
     }
     this.boneco = boneco;
     this.path = new Trajetoria(boneco);
+    this.hobbies = new Hobbies(boneco);
     this.scene.add(boneco.group);
     this.observer.observe(this.canvas);
     this.resize();
@@ -310,8 +316,13 @@ export class EncontroStage {
   /** Ele só reage dentro da janela; na abertura, quem manda é a montagem. `long` sustenta o gesto. */
   react(reaction: Reacao, long = false): void {
     if (this.progress < 0.995) return;
-    if (reaction === 'ritmo') this.groove = long ? 1.3 : Math.min(1, this.groove + 0.35);
-    else if (reaction === 'riso') this.joy = 1;
+    if (reaction === 'ritmo') {
+      this.groove = long ? 1.3 : Math.min(1, this.groove + 0.35);
+      if (this.hobby === 'violao') this.hobbies?.play();
+    } else if (reaction === 'foto') {
+      this.joy = 1;
+      this.hobbies?.shoot();
+    } else if (reaction === 'riso') this.joy = 1;
     else if (reaction === 'festa') this.cheer = this.joy = 1;
     else if (reaction === 'susto') this.startle = long ? 4 : 1;
     else this.nod = 1;
@@ -323,6 +334,20 @@ export class EncontroStage {
     if (phase === this.phase) return;
     this.phase = phase;
     this.wake(1500);
+  }
+
+  /** "Fora dele": cada quadro traz um objeto. */
+  hold(hobby: Hobby | null): void {
+    if (hobby === this.hobby) return;
+    this.hobby = hobby;
+    this.wake(1500);
+  }
+
+  /** A largada: as luzes acesas se repetem no volante, e ao correr ele o vira. */
+  race(lights: number, driving: boolean): void {
+    this.hobbies?.light(lights);
+    if (driving) this.hobbies?.drive();
+    this.wake(900);
   }
 
   /** Cada projeto traz o seu objeto. */
@@ -442,7 +467,13 @@ export class EncontroStage {
   /** Ninguém mexe há um tempo e é noite: ele boceja, se estiver de mãos e boca livres. */
   private yawn(): void {
     const idle = this.progress < 0.04 || this.progress > 0.995;
-    const busy = this.guest || this.tour || this.phase || this.pieces.holding || raised(this.five);
+    const busy =
+      this.guest ||
+      this.tour ||
+      this.phase ||
+      this.hobby ||
+      this.pieces.holding ||
+      raised(this.five);
     if (document.hidden || !idle || busy || this.ending > 0) return;
     this.wake(YAWN * 1000 + 300);
     window.clearTimeout(this.drowsy);
@@ -466,6 +497,7 @@ export class EncontroStage {
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();
     this.path?.dispose();
+    this.hobbies?.dispose();
     this.products.dispose();
     this.boneco?.dispose();
     this.cursor.dispose();
@@ -623,7 +655,8 @@ export class EncontroStage {
     const busy = this.guest || this.tour || this.first || this.pieces.holding || this.cheer > 0.1;
     // No celular, dentro da janela, a mão ficaria fora da tela.
     const hidden = this.compact && progress > 0.5;
-    if (!settled || busy || hidden || this.phase || this.ending > 0 || now - this.greeting < 2800)
+    const full = this.phase || this.hobby;
+    if (!settled || busy || hidden || full || this.ending > 0 || now - this.greeting < 2800)
       return 'ocupado';
     if (!pointer) return 'solto';
     const palm = boneco.palm();
@@ -698,7 +731,10 @@ export class EncontroStage {
       : { x: this.rosto.x - 0.2, y: this.rosto.y + 1.75 };
     // Com a visita em cena ele larga tudo para o abraço.
     const dressing = this.path?.update(this.guest ? null : this.phase, this.compact, seconds);
-    const stacked = this.path?.stacked ?? 0;
+    const free = (this.path?.stacked ?? 0) < 0.5;
+    const hobby = this.guest ? null : this.hobby;
+    const playing = this.hobbies?.update(hobby, this.compact, free, seconds);
+    const stacked = Math.max(this.path?.stacked ?? 0, this.hobbies?.stacked ?? 0);
     // No celular só a cabeça dele aparece: o objeto fica ao lado, e a seta, em cima.
     if (this.compact) {
       dock.x -= 0.08 * stacked;
@@ -761,7 +797,7 @@ export class EncontroStage {
         ? middle
         : this.products.arriving
           ? { x: this.rosto.x - (this.compact ? 2 : 0.4), y: this.rosto.y + (this.compact ? 0 : 4) }
-          : this.path?.arriving
+          : this.path?.arriving || this.hobbies?.arriving
             ? { x: this.rosto.x - (this.compact ? 1.6 : 0.3), y: this.rosto.y - 1.6 }
             : this.pointer
               ? this.project(this.pointer)
@@ -775,7 +811,8 @@ export class EncontroStage {
       : reachFor(middle, { x: 0, y: this.rosto.y - 1 });
     // Com uma peça na mão de quem visita, ele mostra onde ela vai.
     if (this.pieces.holding) reach[0] = 1;
-    const held = (!this.compact && this.path?.pose(boneco)) || undefined;
+    const held =
+      (!this.compact && (this.path?.pose(boneco) ?? this.hobbies?.pose(boneco))) || undefined;
     const sleepy = (now - this.yawned) / 1000;
     const yawn = visit ? yawnAt(0) : yawnAt(sleepy);
     const settling = boneco.update(
@@ -843,6 +880,7 @@ export class EncontroStage {
       travelling ||
       clapping ||
       dressing ||
+      playing ||
       presenting ||
       this.grip < 0.998 ||
       this.tour !== null ||

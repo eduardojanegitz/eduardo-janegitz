@@ -13,9 +13,12 @@ type Fase = 'parado' | 'acendendo' | 'valendo' | 'fim' | 'queimou';
 export function Largada({
   t,
   onReact,
+  onRace,
 }: {
   t: Textos['race'];
   onReact: (reaction: Reacao) => void;
+  /** As luzes acesas, e se a pessoa acabou de largar. */
+  onRace: (lights: number, driving: boolean) => void;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
@@ -30,6 +33,7 @@ export function Largada({
     timers.current = [];
   }, []);
   useEffect(() => reset, [reset]);
+  useEffect(() => onRace(lights, phase === 'fim'), [lights, onRace, phase]);
   // Quem rola para longe no meio da contagem não volta para uma largada perdida.
   useVisivel(
     panel,

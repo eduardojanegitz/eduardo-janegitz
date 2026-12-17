@@ -13,6 +13,7 @@ import {
 import { embrace, type Limb } from './alcance';
 import { approach, blinkAt } from './ritmo';
 import { bodyMaterial, createFace } from './face';
+import { ACROSS, CLOSED, follow, GRASP, JOINTS } from './mao';
 
 /** O que o palco pede ao boneco em cada quadro. Ângulos em radianos, o resto de 0 a 1. */
 export interface Wish {
@@ -48,8 +49,12 @@ export interface Hugging {
   hug: number;
   /** Pontos da cena que cada mão procura. */
   hands: [Vector3 | null, Vector3];
-  /** Segurando algo com as duas mãos: quanto cada antebraço gira, espelhado. */
-  grip?: number;
+  /** Segurando algo com as duas mãos: quanto cada antebraço gira. Um número só é espelhado. */
+  grip?: number | [number, number];
+  /** Para onde o cotovelo direito da tela aponta, se não for o de sempre. */
+  elbow?: [number, number, number];
+  /** A mão direita da tela se fecha em volta do ponto que procura. */
+  clasp?: boolean;
   shut: number;
   blush: number;
   /** A boca aberta num bocejo. */
@@ -70,6 +75,9 @@ export class Boneco {
   private readonly head = new Bone();
   private readonly arms: { upper: Bone; fore: Bone }[];
   private readonly limbs: Limb[];
+  /** O braço direito da tela medido até o meio da mão fechada. */
+  private readonly clasp: Limb;
+  private readonly fingers = { knuckle: new Bone(), finger: new Bone(), thumb: new Bone() };
   private readonly now = {
     yaw: 0,
     pitch: 0,
@@ -111,6 +119,14 @@ export class Boneco {
       upper.add(fore);
       return { upper, fore };
     });
+    const right = this.limbs[1]!;
+    this.clasp = { ...right, palm: right.elbow.clone().add(GRASP) };
+    const { knuckle, finger, thumb } = this.fingers;
+    knuckle.position.copy(JOINTS.knuckle);
+    finger.position.copy(JOINTS.finger).sub(JOINTS.knuckle);
+    thumb.position.copy(JOINTS.thumb);
+    knuckle.add(finger);
+    this.arms[1]!.fore.add(knuckle, thumb);
     this.root.add(this.head, ...this.arms.map(({ upper }) => upper));
     addWeights(geometry);
     const mesh = new SkinnedMesh(geometry, this.material);
@@ -119,7 +135,14 @@ export class Boneco {
     mesh.frustumCulled = false;
     mesh.add(this.root);
     this.root.updateMatrixWorld(true);
-    const bones = [this.root, this.head, ...this.arms.flatMap(({ upper, fore }) => [upper, fore])];
+    const bones = [
+      this.root,
+      this.head,
+      ...this.arms.flatMap(({ upper, fore }) => [upper, fore]),
+      knuckle,
+      finger,
+      thumb,
+    ];
     this.skeleton = new Skeleton(bones);
     mesh.bind(this.skeleton);
     this.group.add(mesh);
@@ -266,21 +289,27 @@ export class Boneco {
         side * (fold * (1 - wave) + (1.62 + now.palm * 0.14 + swing * 0.26) * wave),
       );
     });
+    const closed = hugging?.clasp ? hugging.hug : 0;
+    for (const joint of ['knuckle', 'finger', 'thumb'] as const)
+      this.fingers[joint].quaternion.setFromAxisAngle(ACROSS, CLOSED[joint] * closed);
     if (hugging && hugging.hug > 0) {
       this.root.updateWorldMatrix(true, false);
       this.arms.forEach((arm, i) => {
-        const limb = this.limbs[i];
+        const limb = i && hugging.clasp ? this.clasp : this.limbs[i];
         const hand = hugging.hands[i];
         if (!limb || !hand) return;
         const { grip, hug } = hugging;
         const side = i ? 1 : -1;
         const pole =
           grip !== undefined
-            ? new Vector3(side, -0.4, -0.4)
+            ? i && hugging.elbow
+              ? new Vector3(...hugging.elbow)
+              : new Vector3(side, -0.4, -0.4)
             : i
               ? new Vector3(1, 0.5, 0)
               : new Vector3(-1, -0.6, 0.1);
-        const twist = grip !== undefined ? side * grip : i ? 0.1 : 0;
+        const twist =
+          grip !== undefined ? (Array.isArray(grip) ? grip[i]! : side * grip) : i ? 0.1 : 0;
         embrace(arm, limb, this.root.worldToLocal(hand.clone()), pole, twist, hug);
       });
     }
@@ -302,11 +331,20 @@ function addWeights(geometry: BufferGeometry): void {
   const position = geometry.getAttribute('position');
   const bones = new Uint8Array(marks.count * 4);
   const weights = new Float32Array(marks.count * 4);
+  const at = new Vector3();
+  const elbow = new Vector3(...ELBOW);
   for (let i = 0; i < marks.count; i++) {
     const head = marks.getX(i);
     const arm = marks.getY(i);
     const fore = marks.getZ(i);
     const upper = position.getX(i) > 0 ? 4 : 2;
+    if (upper === 4 && fore > 0.99) {
+      // Na mão não há peso do corpo, da cabeça nem do braço: os lugares servem aos dedos.
+      const [knuckle, finger, thumb] = follow(at.fromBufferAttribute(position, i).sub(elbow));
+      bones.set([6, 7, 8, 5], i * 4);
+      weights.set([knuckle, finger, thumb, 1 - knuckle - finger - thumb], i * 4);
+      continue;
+    }
     bones.set([0, 1, upper, upper + 1], i * 4);
     weights.set([Math.max(0, 1 - head - arm), head, Math.max(0, arm - fore), fore], i * 4);
   }

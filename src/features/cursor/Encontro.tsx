@@ -27,6 +27,7 @@ import { HOLD, LENGTH, listen } from '@/scene/boneco/abraco';
 import { signs } from '@/scene/boneco/despedida';
 import type { EncontroStage, Reacao } from '@/scene/boneco/EncontroStage';
 import { FASES, stepAtLine, stepWaiting, type Fase } from '@/scene/boneco/fases';
+import { hobbyAt } from '@/scene/boneco/hobby';
 import type { Produto } from '@/scene/boneco/Produtos';
 import { READABLE } from '@/scene/boneco/passeio';
 import { AltoFalante } from '@/ui/AltoFalante';
@@ -158,6 +159,7 @@ export function Encontro({ t }: { t: Textos }) {
     let shown = '';
     const parts = [...element.querySelectorAll<HTMLElement>('[data-parte]')];
     const works = [...element.querySelectorAll<HTMLElement>('[data-projeto]')];
+    const hobbies = [...element.querySelectorAll<HTMLElement>('[data-fora]')];
     let settling = 0;
     let passing = '';
     let dressing = 0;
@@ -232,6 +234,9 @@ export function Encontro({ t }: { t: Textos }) {
         aimed = -1;
         light((step = now));
       }
+      // Em "Trabalho" os quadros não têm altura, e nenhum passa pela linha.
+      const frames = hobbies.map((item) => item.getBoundingClientRect());
+      stage.current?.hold(part === 'sobre' ? hobbyAt(frames, height * 0.5) : null);
       const { left, width, height: tall } = bounds;
       const top = parseFloat(getComputedStyle(frame).top) || 0;
       // A primeira peça, no lugar em que ela vai estar quando a janela chegar.
@@ -421,6 +426,10 @@ export function Encontro({ t }: { t: Textos }) {
   }, []);
 
   const react = useCallback((reaction: Reacao) => stage.current?.react(reaction), []);
+  const race = useCallback(
+    (lights: number, driving: boolean) => stage.current?.race(lights, driving),
+    [],
+  );
 
   const follow = (event: PointerEvent<HTMLElement>) => {
     const box = canvas.current?.getBoundingClientRect();
@@ -520,7 +529,7 @@ export function Encontro({ t }: { t: Textos }) {
           <img className={styles.visita} src="/media/amor.webp" alt="" />
         </picture>
       )}
-      <Janela t={t} current={current} onReact={react} />
+      <Janela t={t} current={current} onReact={react} onRace={race} />
       <section
         className={styles.fim}
         data-fim

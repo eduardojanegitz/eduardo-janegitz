@@ -16,6 +16,7 @@ interface Props {
   current: string;
   /** Conta para a cena 3D o que aconteceu na página. */
   onReact: (reaction: Reacao) => void;
+  onRace: (lights: number, driving: boolean) => void;
 }
 
 /** A ordem em que o cursor 3D toca as peças, e o instante de cada toque. */
@@ -41,7 +42,7 @@ function Letras({ children }: { children: string }) {
  * A janela montada na abertura, agora em HTML. A moldura fica presa na tela e o
  * conteúdo rola por baixo dela, sem depender de JavaScript.
  */
-export function Janela({ t, current, onReact }: Props) {
+export function Janela({ t, current, onReact, onRace }: Props) {
   const life = useRef<HTMLInputElement>(null);
   const work = useRef<HTMLInputElement>(null);
 
@@ -116,7 +117,7 @@ export function Janela({ t, current, onReact }: Props) {
           </div>
         </section>
 
-        <Sobre t={t} work={work} life={life} onReact={onReact} />
+        <Sobre t={t} work={work} life={life} onReact={onReact} onRace={onRace} />
 
         <div id="projetos" data-parte="projetos">
           {projects.map(({ slug, name, colors, link, study, screen }) => (

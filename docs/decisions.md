@@ -274,3 +274,11 @@ Eduardo apontou atraso e travamento quando o cursor toca as peças, e que quem r
 5. **Sons curtos, desligados por padrão.** Entre massinha, blocos de madeira e violão, **Eduardo escolheu o violão**: cada peça da janela toca uma nota, a última completa o acorde, e o "toca aqui" tem uma palma. O botão fica ao lado de "Encaixar peça", vale também para o violão de "Fora dele", e a cada visita começa desligado. Feito e aprovado em 16/12/2026.
 
 **Fundo em gradiente:** entre luz atrás do boneco, duas cores por projeto e ondas, **Eduardo escolheu a luz**. Feito e aprovado em 16/12/2026.
+
+### "Fora dele" (16/12/2026)
+
+Eduardo pediu para focar nessa parte. Propostas: (1) um objeto por quadro nas mãos do boneco, (2) arrumar a mesa de fotos e as legendas, (3) desafiar o tempo dele na largada, (4) dar lugar à academia ou tirá-la.
+
+**Aprovado por Eduardo:** os três objetos, em imagem, com o pedido de cuidar das mãos. O violão é tocado quando alguém passa pelas cordas, a câmera dispara o flash ao embaralhar as fotos, e o volante repete as luzes da largada e vira quando a pessoa larga. Feito em 16/12/2026. Eduardo estranhou a mão aberta atrás do braço do violão; os dedos ganharam juntas e agora o seguram. Aprovado em 17/12/2026.
+
+**Falta a resposta de Eduardo:** onde foi cada foto, o melhor tempo dele na largada e o que fazer com a academia.

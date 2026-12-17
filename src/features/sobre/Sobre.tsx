@@ -14,10 +14,11 @@ interface Props {
   work: RefObject<HTMLInputElement | null>;
   life: RefObject<HTMLInputElement | null>;
   onReact: (reaction: Reacao) => void;
+  onRace: (lights: number, driving: boolean) => void;
 }
 
 /** Trabalho e vida no mesmo lugar. A troca é em CSS e funciona sem JavaScript. */
-export function Sobre({ t, work, life, onReact }: Props) {
+export function Sobre({ t, work, life, onReact, onRace }: Props) {
   return (
     <section id="sobre" className={styles.sobre} data-parte="sobre" aria-label={t.nav.about}>
       <fieldset className={styles.alterna}>
@@ -37,7 +38,7 @@ export function Sobre({ t, work, life, onReact }: Props) {
       <div className={styles.fora}>
         <Violao t={t.guitar} onReact={onReact} />
         <Fotos t={t.photos} onReact={onReact} />
-        <Largada t={t.race} onReact={onReact} />
+        <Largada t={t.race} onReact={onReact} onRace={onRace} />
       </div>
     </section>
   );

@@ -101,7 +101,7 @@ export function Fotos({
       photo.vy = (Math.random() - 0.5) * 2200;
       photo.spin = (Math.random() - 0.5) * 120;
     });
-    onReact('susto');
+    onReact('foto');
     if (!calm) wake();
   };
 

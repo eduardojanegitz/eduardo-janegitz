@@ -138,3 +138,10 @@ Em "Um degrau por vez", o degrau da vez fica azul e o boneco recebe o objeto da 
 - Todos saem de `src/lib/som.ts`, feitos por código (cordas por Karplus-Strong), sem arquivos. Um estado só, usado pelos dois botões (`useSom`).
 - A cena avisa por `onFit` (peça encaixada) e `onClap` (a batida do "toca aqui"); quem toca é a página.
 - Nada soa antes de a pessoa ligar, e a escolha não é guardada. Ao ligar, um acorde mostra o volume.
+
+## Os objetos de "Fora dele" (aprovado em 17/12/2026)
+
+- `Hobbies.ts` guarda os objetos; as regras puras ficam em `hobby.ts`. O quadro no meio da tela decide qual aparece (`hobbyAt`).
+- Cada mão fica presa a um ponto do próprio objeto (`PLACES.hands`): se ele balança ou gira, a mão vai junto. No violão, a mão direita da tela se fecha (`mao.ts`): os dedos têm duas juntas e o polegar, uma; a palma fica por baixo do braço, e os dedos, sobre as cordas.
+- No celular o objeto fica ao lado do boneco, e a seta sobe, como na trajetória.
+- O clarão da câmera é um só, pequeno, e dura menos de meio segundo.

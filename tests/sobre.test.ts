@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { avanca, parada, type Solta } from '../src/features/sobre/arremesso.ts';
 import { atravessadas, forca, repouso } from '../src/features/sobre/cordas.ts';
-import { classifica, espera } from '../src/features/sobre/reflexo.ts';
+import { classifica, distancia, espera, RECORDE } from '../src/features/sobre/reflexo.ts';
 
 test('uma foto arremessada bate na borda, fica dentro e para', () => {
   const limits = { left: -100, right: 100, top: -50, bottom: 50 };
@@ -28,6 +28,10 @@ test('o movimento toca só as cordas que atravessa, e a vibração se apaga', ()
 test('a largada nunca apaga cedo demais e classifica o reflexo', () => {
   assert.ok(espera(0) >= 900 && espera(1) <= 3000);
   assert.equal(classifica(36), 'chute');
-  assert.equal(classifica(180), 'pole');
+  assert.equal(classifica(RECORDE - 1), 'ganhou');
+  assert.equal(classifica(RECORDE), 'empate');
+  assert.equal(classifica(RECORDE + 1), 'quase');
   assert.equal(classifica(900), 'boxes');
+  assert.ok(distancia(RECORDE - 1) > distancia(RECORDE) && distancia(RECORDE) > distancia(240));
+  assert.ok(distancia(100) < 100 && distancia(5000) > 0);
 });

@@ -112,7 +112,7 @@ export const en: Textos = {
   },
   race: {
     title: 'Formula 1 and games.',
-    text: 'I like both, so I put them together. Test your reflexes.',
+    text: 'My best time is {ms} ms. Beat me.',
     message: {
       parado: 'Five lights come on. When they go out, tap.',
       acendendo: 'Wait for lights out.',
@@ -122,11 +122,14 @@ export const en: Textos = {
     button: { parado: 'Start', acendendo: 'Wait', valendo: 'Go!', queimou: 'Try again' },
     result: {
       chute: 'That was a guess.',
-      pole: 'Pole position.',
-      frente: 'Front row.',
+      ganhou: 'You beat me. I want a rematch.',
+      empate: 'A tie. Tiebreaker?',
+      quase: 'So close.',
       meio: 'Midfield.',
       boxes: 'Pit lane start.',
     },
+    missing: ['{ms} ms behind me.', '{ms} ms behind me.'],
+    lanes: ['Me', 'You'],
     best: 'Your best:',
   },
 

@@ -211,11 +211,59 @@
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
+.duelo {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 620px);
+  margin-top: 4px;
+  font-size: clamp(0.875rem, 1.8cqi, 1.25rem);
+  font-weight: 700;
+  text-align: left;
+}
+.duelo > span {
+  display: grid;
+  grid-template-columns: 3.2em minmax(0, 1fr);
+  align-items: center;
+}
+.duelo > span > span {
+  --faixa: clamp(20px, 3.4svh, 28px);
+  height: var(--faixa);
+  border-radius: 20px;
+  background: #212b55;
+  overflow: hidden;
+}
+/* A faixa tem a largura da pista e só desliza: nada é redesenhado enquanto corre. */
+.duelo i {
+  display: block;
+  height: 100%;
+  padding-right: 10px;
+  border-radius: 20px;
+  background: var(--papel);
+  color: var(--tinta);
+  font-size: 0.85em;
+  font-style: normal;
+  line-height: var(--faixa);
+  text-align: right;
+  white-space: nowrap;
+  transform: translateX(calc(var(--faixa) - 100%));
+}
+.duelo i[data-correu='true'] {
+  transform: translateX(max(calc((var(--ate) - 100) * 1%), calc(5.4em - 100%)));
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.duelo > span:first-child i {
+  background: var(--coral);
+}
+@media (prefers-reduced-motion: reduce) {
+  .duelo i[data-correu='true'] {
+    transition: none;
+  }
+}
 .quadro .semaforo[data-fase='valendo'] {
   background: var(--azul);
   color: var(--tinta);
 }
-.semaforo[data-fase='valendo'] i {
+.semaforo[data-fase='valendo'] .luzes i {
   background: var(--tinta);
 }
 .placar {
@@ -257,6 +305,11 @@
   }
 }
 @container (max-width: 440px) {
+  /* Espaço para a mensagem mais longa: o painel não muda de altura entre uma largada e outra. */
+  .placar {
+    align-content: start;
+    min-height: 5rem;
+  }
   .violao {
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
     gap: 16px;

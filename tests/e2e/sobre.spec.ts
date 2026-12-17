@@ -103,6 +103,10 @@ test('largada: antes da hora queima; depois que apaga, mostra o tempo', async ({
   await expect(lights).toHaveAttribute('data-fase', 'valendo', { timeout: 10_000 });
   await lights.click();
   await expect(lights).toHaveText(/\d+ ms/);
+  // O duelo: o tempo de Eduardo no convite, e o resultado em palavras, não só nas faixas.
+  await expect(page.getByText('Meu melhor tempo é 199 ms. Ganhe de mim.')).toBeVisible();
+  await expect(status).toHaveText(/Faltaram|Faltou|ganhou|Empate|chute/);
+  await expect(lights.locator('[data-correu="true"]').first()).toHaveText('199 ms');
 });
 
 test('trabalho: abrir um assunto fecha o outro', async ({ page }) => {

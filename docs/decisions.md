@@ -283,6 +283,8 @@ Eduardo pediu para focar nessa parte. Propostas: (1) um objeto por quadro nas m�
 
 **Mesa de fotos:** entre "espalhadas" e "uma em destaque", Eduardo escolheu as espalhadas (17/12/2026): as quatro legendas à vista e o convite "Pegue uma foto e jogue.". Feito e aprovado em 17/12/2026.
 
-**Falta a resposta de Eduardo:** onde foi cada foto e o melhor tempo dele na largada.
+**Falta a resposta de Eduardo:** onde foi cada foto.
+
+**Desafio da largada:** o melhor tempo de Eduardo é 199 ms, no computador (17/12/2026). Entre "só nas palavras" e "duelo na pista", ele escolheu o duelo: duas faixas correm, e quem reage antes vai mais longe. Se a pessoa ganha, o boneco se assusta e comemora; se perde, ele ri. Abaixo de 100 ms é chute e não conta. Feito e aprovado em 17/12/2026.
 
 **Academia:** Eduardo decidiu tirar do site (17/12/2026). A frase saiu inteira: a fotografia já tem a mesa de fotos.

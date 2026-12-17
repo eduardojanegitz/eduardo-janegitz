@@ -121,7 +121,7 @@ export const pt = {
   },
   race: {
     title: 'Fórmula 1 e jogos.',
-    text: 'Gosto dos dois, então juntei um com o outro. Teste o seu reflexo.',
+    text: 'Meu melhor tempo é {ms} ms. Ganhe de mim.',
     message: {
       parado: 'Cinco luzes acendem. Quando apagarem, toque.',
       acendendo: 'Espere apagar.',
@@ -131,11 +131,14 @@ export const pt = {
     button: { parado: 'Largar', acendendo: 'Espere', valendo: 'Já!', queimou: 'De novo' },
     result: {
       chute: 'Isso foi chute.',
-      pole: 'Pole position.',
-      frente: 'Primeira fila.',
+      ganhou: 'Você ganhou de mim. Quero revanche.',
+      empate: 'Empate. Desempata?',
+      quase: 'Quase.',
       meio: 'Meio do pelotão.',
       boxes: 'Largou dos boxes.',
     },
+    missing: ['Faltou {ms} ms.', 'Faltaram {ms} ms.'],
+    lanes: ['Eu', 'Você'],
     best: 'Seu melhor:',
   },
 

@@ -1,15 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Textos } from '@/content/pt';
 import type { Reacao } from '@/scene/boneco/EncontroStage';
-import { classifica, ENTRE_LUZES, espera, LUZES } from './reflexo';
+import { classifica, distancia, ENTRE_LUZES, espera, LUZES, RECORDE } from './reflexo';
 import { useVisivel } from './useVisivel';
 import styles from './Fora.module.css';
 
 type Fase = 'parado' | 'acendendo' | 'valendo' | 'fim' | 'queimou';
 
-/** Jogo de reflexo com as luzes da largada. */
+/** Jogo de reflexo com as luzes da largada: um duelo contra o melhor tempo de Eduardo. */
 export function Largada({
   t,
   onReact,
@@ -68,9 +68,14 @@ export function Largada({
     } else if (phase === 'valendo') {
       const result = Math.max(1, Math.round(stamp - start.current));
       setTime(result);
-      setBest((now) => Math.min(now ?? result, result));
       setPhase('fim');
-      onReact(result < 400 ? 'festa' : 'riso');
+      const outcome = classifica(result);
+      if (outcome !== 'chute') setBest((now) => Math.min(now ?? result, result));
+      if (outcome === 'ganhou') {
+        // Perder assusta primeiro; depois ele comemora com quem ganhou.
+        onReact('susto');
+        timers.current.push(window.setTimeout(() => onReact('festa'), 650));
+      } else onReact('riso');
     } else {
       setPhase('acendendo');
       for (let i = 1; i <= LUZES; i++)
@@ -80,14 +85,24 @@ export function Largada({
     }
   };
 
-  const message = phase === 'fim' ? t.result[classifica(time)] : t.message[phase];
+  const fill = (text: string, ms: number) => text.replace('{ms}', String(ms));
+  const outcome = classifica(time);
+  const behind = time - RECORDE;
+  const result =
+    behind > 0
+      ? `${t.result[outcome]} ${fill(t.missing[behind === 1 ? 0 : 1]!, behind)}`
+      : t.result[outcome];
+  const message = phase === 'fim' ? result : t.message[phase];
+  // Com as luzes acesas, os dois esperam na linha de largada.
+  const waiting = phase === 'acendendo' || phase === 'valendo';
+  const lanes = [waiting ? null : RECORDE, phase === 'fim' && outcome !== 'chute' ? time : null];
   const label = phase === 'fim' ? `${time} ms` : t.button[phase];
 
   return (
     <div ref={panel} className={`${styles.quadro} ${styles.largada}`} data-fora="largada">
       <div className={styles.palavras}>
         <h2>{t.title}</h2>
-        <p>{t.text}</p>
+        <p>{fill(t.text, RECORDE)}</p>
       </div>
       <button
         type="button"
@@ -103,6 +118,21 @@ export function Largada({
           ))}
         </span>
         <strong>{label}</strong>
+        <span className={styles.duelo} aria-hidden="true">
+          {lanes.map((ms, i) => (
+            <span key={t.lanes[i]}>
+              {t.lanes[i]}
+              <span>
+                <i
+                  data-correu={ms !== null}
+                  style={{ '--ate': ms === null ? 0 : distancia(ms) } as CSSProperties}
+                >
+                  {ms !== null && `${ms} ms`}
+                </i>
+              </span>
+            </span>
+          ))}
+        </span>
       </button>
       <div className={styles.placar}>
         <p role="status">{message}</p>
